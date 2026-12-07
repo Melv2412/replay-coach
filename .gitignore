@@ -27,3 +27,6 @@ demo/**/*.mp4
 .metadata/
 .recommenders/
 RemoteSystemsTempFiles/
+
+# Identifiants Wi-Fi du firmware
+firmware/**/secrets.h

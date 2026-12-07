@@ -19,7 +19,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 |---|---|---|---|
 | 0 | Cadrage (date de rendu, format de la présentation) | Les deux | ☐ |
 | 1 | Socle du projet (Maven multi-modules) | Les deux | ☑ |
-| 2 | Prototypes à risque (zoom synchronisé, capteur → PC) | Déric / Melvin | ☐ |
+| 2 | Prototypes à risque (zoom synchronisé, capteur → PC) | Déric / Melvin | ☑ |
 | 3 | Modèle et persistance | Déric | ☐ |
 | 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ☐ |
 | 5 | Zoom et vitesses de lecture | Déric | ☐ |
@@ -50,7 +50,13 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 ## Étape 2 : Prototypes à risque (avant tout le reste)
 - **Prototype A (Déric) :** une vidéo MP4 dans deux `MediaView`, dont une zoomée avec `setViewport`, branchées sur **un seul** `MediaPlayer`. Si la synchronisation n'est pas bonne : plan B, un lecteur par fenêtre, recalé régulièrement sur le lecteur principal.
 - **Prototype B (Melvin) :** l'ESP32 lit le MPU6050 et envoie des paquets UDP. Un petit programme Java les affiche dans la console.
+  - Sans matériel : `SimulateurCapteur` (module `iot-service`) envoie exactement les mêmes messages que l'ESP32.
+  - Fichiers : `iot-service/.../protocole/` (format des messages + test), `iot-service/.../prototype/` (récepteur, simulateur), `firmware/esp32-capteur/`.
+- **Prototype A, fichiers :** `app/.../prototype/ZoomPrototypeApp.java` (lancer `ZoomPrototypeLauncher`).
 - ✅ **Terminé quand :** les deux risques majeurs sont levés, ou leur plan B est choisi.
+- **Résultat (07/12/2026) :**
+  - Prototype A : un seul `MediaPlayer` alimente bien la vue principale et les fenêtres de zoom (même instant affiché dans les deux). **Plan B inutile.** Testé sur une vidéo MP4 1280 x 720.
+  - Prototype B : avec le simulateur, environ 100 mesures/s reçues, aucun message invalide, gestes détectés. Reste à tester avec l'ESP32 réel.
 
 ---
 
