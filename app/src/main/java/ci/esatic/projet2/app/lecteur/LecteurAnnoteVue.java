@@ -1,0 +1,564 @@
+package ci.esatic.projet2.app.lecteur;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+import ci.esatic.projet2.app.annotation.CalqueAnnotations;
+import ci.esatic.projet2.core.calcul.Interpolateur;
+import ci.esatic.projet2.core.calcul.ModeInterpolation;
+import ci.esatic.projet2.core.modele.Annotation;
+import ci.esatic.projet2.core.modele.ImageCle;
+import ci.esatic.projet2.core.modele.Point;
+import ci.esatic.projet2.core.modele.TypeAnnotation;
+import javafx.animation.AnimationTimer;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
+import javafx.scene.control.ColorPicker;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.Separator;
+import javafx.scene.control.Slider;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaPlayer;
+import javafx.scene.media.MediaView;
+import javafx.scene.paint.Color;
+import javafx.util.Duration;
+
+/**
+ * Lecteur vidéo avec calque d'annotations (étape 8). Composant réutilisable par les écrans de l'étape 4.
+ *
+ * Édition d'une annotation (vidéo en pause) :
+ *  - clic sur la vidéo : ajoute un point ; glisser une poignée : la déplace ; double-clic sur une poignée : la retire ;
+ *  - « Image clé ici » : enregistre la position des points à l'instant affiché ;
+ *  - entre deux images clés, la position est interpolée (linéaire ou lissée).
+ *
+ * Les poignées pleines indiquent qu'on est exactement sur une image clé.
+ */
+public final class LecteurAnnoteVue extends BorderPane {
+
+    private static final double LARGEUR_VIDEO = 800;
+    private static final double HAUTEUR_VIDEO = 450;
+    private static final long PAS_IMAGE_MS = 33; // ~ 1 image à 30 images/s
+    private static final long TOLERANCE_MS = 20;
+
+    // vidéo
+    private final MediaView vue = new MediaView();
+    private final CalqueAnnotations calque = new CalqueAnnotations();
+    private final Slider barreTemps = new Slider();
+    private final Canvas frise = new Canvas(LARGEUR_VIDEO, 18);
+    private final Label labelTemps = new Label("--:--.---");
+    private final Button boutonLecture = new Button("Lecture");
+    private MediaPlayer lecteur;
+    private boolean deplacementBarre;
+    private long dernierTempsDessine = -1;
+    private boolean aRedessiner = true;
+
+    // annotations
+    private final ObservableList<Annotation> annotations = FXCollections.observableArrayList();
+    private final List<Annotation> supprimees = new ArrayList<>();
+    private final ListView<Annotation> liste = new ListView<>(annotations);
+    private final ColorPicker choixCouleur = new ColorPicker(Color.web("#FF3B30"));
+    private final Slider choixEpaisseur = new Slider(1, 12, 4);
+    private final ComboBox<ModeInterpolation> choixMode = new ComboBox<>();
+    private final Label labelEtat = new Label();
+    private final BooleanProperty modifie = new SimpleBooleanProperty(false);
+    private Annotation selection;
+    private final List<Point> edition = new ArrayList<>();
+    private boolean editionNonEnregistree;
+    private int poigneeDeplacee = -1;
+    private boolean editionActive = true;
+    private javafx.scene.Node panneauEdition;
+
+    public LecteurAnnoteVue() {
+        construireZoneVideo();
+        construireBarreLecture();
+        construirePanneauAnnotations();
+        brancherSouris();
+        demarrerBoucleAffichage();
+        setPadding(new Insets(12));
+        setStyle("-fx-background-color: #fafafa;");
+        afficherEtat("Ouvre une vidéo pour commencer.");
+    }
+
+    // ================================================================ API publique
+
+    /** Charge une vidéo et ses annotations existantes. */
+    public void charger(File fichier, List<Annotation> existantes) {
+        if (lecteur != null) {
+            lecteur.dispose();
+        }
+        annotations.setAll(existantes);
+        supprimees.clear();
+        selectionner(null);
+        modifie.set(false);
+
+        Media media = new Media(fichier.toURI().toString());
+        lecteur = new MediaPlayer(media);
+        vue.setMediaPlayer(lecteur);
+        lecteur.setOnReady(() -> {
+            barreTemps.setMax(media.getDuration().toMillis());
+            barreTemps.setDisable(false);
+            aRedessiner = true;
+            if (editionActive) {
+                afficherEtat("Choisis « Nouvelle courbe » ou « Nouveaux points », mets en pause et clique sur la vidéo.");
+            }
+        });
+        lecteur.setOnEndOfMedia(() -> {
+            lecteur.pause();
+            boutonLecture.setText("Lecture");
+        });
+        lecteur.setOnError(() -> afficherEtat("Erreur de lecture : " + lecteur.getError().getMessage()));
+    }
+
+    public List<Annotation> getAnnotations() {
+        return List.copyOf(annotations);
+    }
+
+    /** Annotations déjà enregistrées en base que l'utilisateur a supprimées depuis le dernier enregistrement. */
+    public List<Annotation> getAnnotationsSupprimees() {
+        return List.copyOf(supprimees);
+    }
+
+    /** Vrai s'il y a des changements non enregistrés en base. */
+    public BooleanProperty modifieProperty() {
+        return modifie;
+    }
+
+    /** À appeler après un enregistrement réussi. */
+    public void marquerEnregistre() {
+        supprimees.clear();
+        modifie.set(false);
+        liste.refresh();
+    }
+
+    /**
+     * Active ou non les outils d'édition. Désactivé (mode apprenant) : les annotations sont
+     * seulement affichées pendant la lecture, sans panneau ni poignées.
+     */
+    public void setEditionActive(boolean active) {
+        this.editionActive = active;
+        setRight(active ? panneauEdition : null);
+        if (!active) {
+            selectionner(null);
+            afficherEtat("");
+        }
+        aRedessiner = true;
+    }
+
+    public Optional<Duration> getDuree() {
+        return lecteur == null ? Optional.empty() : Optional.ofNullable(lecteur.getMedia().getDuration());
+    }
+
+    public void fermer() {
+        if (lecteur != null) {
+            lecteur.dispose();
+        }
+    }
+
+    // ================================================================ construction
+
+    private void construireZoneVideo() {
+        vue.setFitWidth(LARGEUR_VIDEO);
+        vue.setFitHeight(HAUTEUR_VIDEO);
+        vue.setPreserveRatio(true);
+
+        // Le calque prend exactement la taille de l'image affichée (et non de la zone noire autour).
+        vue.layoutBoundsProperty().addListener((obs, a, b) -> {
+            calque.setWidth(b.getWidth());
+            calque.setHeight(b.getHeight());
+            aRedessiner = true;
+        });
+
+        StackPane image = new StackPane(vue, calque);
+        StackPane cadre = new StackPane(image);
+        cadre.setMinSize(LARGEUR_VIDEO, HAUTEUR_VIDEO);
+        cadre.setPrefSize(LARGEUR_VIDEO, HAUTEUR_VIDEO);
+        cadre.setStyle("-fx-background-color: #111111;");
+        image.setMaxSize(Pane.USE_PREF_SIZE, Pane.USE_PREF_SIZE);
+        setCenter(cadre);
+    }
+
+    private void construireBarreLecture() {
+        boutonLecture.setOnAction(e -> basculerLecture());
+        Button imagePrec = new Button("−1 image");
+        imagePrec.setOnAction(e -> decaler(-PAS_IMAGE_MS));
+        Button imageSuiv = new Button("+1 image");
+        imageSuiv.setOnAction(e -> decaler(PAS_IMAGE_MS));
+
+        ComboBox<Double> vitesse = new ComboBox<>(FXCollections.observableArrayList(0.25, 0.5, 1.0, 2.0));
+        vitesse.setValue(1.0);
+        vitesse.setOnAction(e -> {
+            if (lecteur != null) {
+                lecteur.setRate(vitesse.getValue());
+            }
+        });
+
+        barreTemps.setDisable(true);
+        barreTemps.setOnMousePressed(e -> deplacementBarre = true);
+        barreTemps.setOnMouseReleased(e -> {
+            deplacementBarre = false;
+            allerA((long) barreTemps.getValue());
+        });
+        HBox.setHgrow(barreTemps, Priority.ALWAYS);
+        labelTemps.setMinWidth(80);
+
+        HBox ligne = new HBox(8, boutonLecture, imagePrec, imageSuiv, new Label("Vitesse"), vitesse, barreTemps, labelTemps);
+        ligne.setAlignment(Pos.CENTER_LEFT);
+        labelEtat.setStyle("-fx-text-fill: #666666;");
+        VBox bas = new VBox(6, frise, ligne, labelEtat);
+        bas.setPadding(new Insets(8, 0, 0, 0));
+        setBottom(bas);
+    }
+
+    private void construirePanneauAnnotations() {
+        Button nouvelleCourbe = new Button("Nouvelle courbe");
+        nouvelleCourbe.setOnAction(e -> creer(TypeAnnotation.COURBE));
+        Button nouveauxPoints = new Button("Nouveaux points");
+        nouveauxPoints.setOnAction(e -> creer(TypeAnnotation.POINT));
+
+        Button imageCle = new Button("Image clé ici");
+        imageCle.setOnAction(e -> enregistrerImageCle());
+        Button supprimerImageCle = new Button("Supprimer l'image clé");
+        supprimerImageCle.setOnAction(e -> supprimerImageCle());
+        Button clePrec = new Button("◀ Image clé");
+        clePrec.setOnAction(e -> sauterImageCle(-1));
+        Button cleSuiv = new Button("Image clé ▶");
+        cleSuiv.setOnAction(e -> sauterImageCle(+1));
+        Button supprimerAnnotation = new Button("Supprimer l'annotation");
+        supprimerAnnotation.setOnAction(e -> supprimerSelection());
+
+        choixCouleur.setOnAction(e -> {
+            if (selection != null) {
+                selection.setCouleur(versHex(choixCouleur.getValue()));
+                changement();
+            }
+        });
+        choixEpaisseur.valueProperty().addListener((obs, a, b) -> {
+            if (selection != null && Math.abs(selection.getEpaisseur() - b.doubleValue()) > 1e-6) {
+                selection.setEpaisseur(b.doubleValue());
+                changement();
+            }
+        });
+        choixMode.getItems().addAll(ModeInterpolation.values());
+        choixMode.setValue(calque.getMode());
+        choixMode.setOnAction(e -> {
+            calque.setMode(choixMode.getValue());
+            editionNonEnregistree = false;
+            aRedessiner = true;
+        });
+
+        liste.setPrefWidth(230);
+        liste.setPrefHeight(180);
+        liste.setCellFactory(v -> new ListCell<>() {
+            @Override
+            protected void updateItem(Annotation a, boolean vide) {
+                super.updateItem(a, vide);
+                if (vide || a == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    int n = annotations.indexOf(a) + 1;
+                    setText((a.getType() == TypeAnnotation.COURBE ? "Courbe " : "Points ") + n
+                            + "  ·  " + a.getImagesCles().size() + " image(s) clé(s)");
+                    javafx.scene.shape.Circle pastille = new javafx.scene.shape.Circle(5, Color.web(a.getCouleur()));
+                    setGraphic(pastille);
+                }
+            }
+        });
+        liste.getSelectionModel().selectedItemProperty().addListener((obs, a, b) -> {
+            if (b != selection) {
+                selectionner(b);
+            }
+        });
+
+        VBox panneau = new VBox(8,
+                titre("Annotations"), liste,
+                new HBox(6, nouvelleCourbe, nouveauxPoints),
+                new Separator(),
+                titre("Annotation sélectionnée"),
+                new HBox(6, new Label("Couleur"), choixCouleur),
+                new HBox(6, new Label("Épaisseur"), choixEpaisseur),
+                imageCle, supprimerImageCle,
+                new HBox(6, clePrec, cleSuiv),
+                supprimerAnnotation,
+                new Separator(),
+                titre("Interpolation"), choixMode);
+        panneau.setPadding(new Insets(0, 0, 0, 12));
+        panneau.setPrefWidth(250);
+        panneauEdition = panneau;
+        setRight(panneau);
+    }
+
+    private static Label titre(String texte) {
+        Label l = new Label(texte);
+        l.setStyle("-fx-font-weight: bold;");
+        return l;
+    }
+
+    // ================================================================ lecture
+
+    private void basculerLecture() {
+        if (lecteur == null) {
+            return;
+        }
+        if (lecteur.getStatus() == MediaPlayer.Status.PLAYING) {
+            lecteur.pause();
+            boutonLecture.setText("Lecture");
+        } else {
+            lecteur.play();
+            boutonLecture.setText("Pause");
+        }
+    }
+
+    private boolean enLecture() {
+        return lecteur != null && lecteur.getStatus() == MediaPlayer.Status.PLAYING;
+    }
+
+    private long tempsCourant() {
+        return lecteur == null ? 0 : (long) lecteur.getCurrentTime().toMillis();
+    }
+
+    private void allerA(long tMs) {
+        if (lecteur == null) {
+            return;
+        }
+        long max = (long) lecteur.getMedia().getDuration().toMillis();
+        lecteur.seek(Duration.millis(Math.max(0, Math.min(max, tMs))));
+        editionNonEnregistree = false;
+        aRedessiner = true;
+    }
+
+    private void decaler(long deltaMs) {
+        if (lecteur != null) {
+            lecteur.pause();
+            boutonLecture.setText("Lecture");
+            allerA(tempsCourant() + deltaMs);
+        }
+    }
+
+    /** Boucle appelée à chaque image de l'écran : synchronise le calque avec la vidéo. */
+    private void demarrerBoucleAffichage() {
+        new AnimationTimer() {
+            @Override
+            public void handle(long maintenant) {
+                if (lecteur == null) {
+                    return;
+                }
+                long t = tempsCourant();
+                if (t == dernierTempsDessine && !aRedessiner) {
+                    return;
+                }
+                if (t != dernierTempsDessine) {
+                    editionNonEnregistree = editionNonEnregistree && !enLecture();
+                }
+                dernierTempsDessine = t;
+                aRedessiner = false;
+
+                if (selection != null && !editionNonEnregistree) {
+                    edition.clear();
+                    edition.addAll(Interpolateur.pointsA(selection.getImagesCles(), t, calque.getMode()));
+                }
+                calque.redessiner(annotations, t, selection, edition);
+                if (!deplacementBarre) {
+                    barreTemps.setValue(t);
+                }
+                labelTemps.setText(formater(t));
+                dessinerFrise(t);
+            }
+        }.start();
+    }
+
+    // ================================================================ édition à la souris
+
+    private void brancherSouris() {
+        calque.setOnMousePressed(e -> {
+            if (!editionActive || selection == null || lecteur == null || e.getButton() != MouseButton.PRIMARY) {
+                return;
+            }
+            if (enLecture()) {
+                afficherEtat("Mets la vidéo en pause pour modifier l'annotation.");
+                return;
+            }
+            int i = calque.poigneeSous(edition, e.getX(), e.getY());
+            if (i >= 0 && e.getClickCount() == 2) {
+                edition.remove(i);
+                poigneeDeplacee = -1;
+            } else if (i >= 0) {
+                poigneeDeplacee = i;
+            } else {
+                edition.add(calque.versRelatif(e.getX(), e.getY()));
+                poigneeDeplacee = edition.size() - 1;
+            }
+            modificationEnCours();
+        });
+        calque.setOnMouseDragged(e -> {
+            if (poigneeDeplacee >= 0 && poigneeDeplacee < edition.size()) {
+                edition.set(poigneeDeplacee, calque.versRelatif(e.getX(), e.getY()));
+                modificationEnCours();
+            }
+        });
+        calque.setOnMouseReleased(e -> poigneeDeplacee = -1);
+    }
+
+    private void modificationEnCours() {
+        editionNonEnregistree = true;
+        aRedessiner = true;
+        afficherEtat("Points modifiés à " + formater(tempsCourant()) + " : clique « Image clé ici » pour les enregistrer.");
+    }
+
+    // ================================================================ actions sur les annotations
+
+    private void creer(TypeAnnotation type) {
+        if (lecteur == null) {
+            return;
+        }
+        long fin = (long) lecteur.getMedia().getDuration().toMillis();
+        long debut = Math.min(tempsCourant(), fin);
+        Annotation a = new Annotation(type, versHex(choixCouleur.getValue()), choixEpaisseur.getValue(), debut, fin);
+        annotations.add(a);
+        selectionner(a);
+        liste.getSelectionModel().select(a);
+        changement();
+        if (enLecture()) {
+            basculerLecture();
+        }
+        afficherEtat("Clique sur la vidéo pour placer les points, puis « Image clé ici ».");
+    }
+
+    private void selectionner(Annotation a) {
+        selection = a;
+        edition.clear();
+        editionNonEnregistree = false;
+        if (a != null) {
+            choixCouleur.setValue(Color.web(a.getCouleur()));
+            choixEpaisseur.setValue(a.getEpaisseur());
+        } else {
+            liste.getSelectionModel().clearSelection();
+        }
+        aRedessiner = true;
+    }
+
+    private void enregistrerImageCle() {
+        if (selection == null || edition.isEmpty()) {
+            afficherEtat("Sélectionne une annotation et place au moins un point.");
+            return;
+        }
+        long t = tempsCourant();
+        if (t < selection.getDebutMs()) {
+            selection.definirIntervalle(t, selection.getFinMs());
+        }
+        selection.ajouterImageCle(new ImageCle(t, new ArrayList<>(edition)));
+        editionNonEnregistree = false;
+        changement();
+        afficherEtat("Image clé enregistrée à " + formater(t) + ". Avance dans la vidéo, déplace les points, recommence.");
+    }
+
+    private void supprimerImageCle() {
+        if (selection == null) {
+            return;
+        }
+        long t = tempsCourant();
+        boolean retiree = selection.getImagesCles().removeIf(ic -> Math.abs(ic.getTempsMs() - t) <= TOLERANCE_MS);
+        if (retiree) {
+            editionNonEnregistree = false;
+            changement();
+            afficherEtat("Image clé supprimée.");
+        } else {
+            afficherEtat("Aucune image clé à cet instant (utilise ◀ / ▶ pour t'y placer).");
+        }
+    }
+
+    private void sauterImageCle(int sens) {
+        if (selection == null || selection.getImagesCles().isEmpty()) {
+            return;
+        }
+        long t = tempsCourant();
+        List<ImageCle> ic = selection.getImagesCles();
+        Optional<ImageCle> cible = sens > 0
+                ? ic.stream().filter(k -> k.getTempsMs() > t + TOLERANCE_MS).findFirst()
+                : ic.stream().filter(k -> k.getTempsMs() < t - TOLERANCE_MS).reduce((a, b) -> b);
+        cible.ifPresent(k -> {
+            if (enLecture()) {
+                basculerLecture();
+            }
+            allerA(k.getTempsMs());
+        });
+    }
+
+    private void supprimerSelection() {
+        if (selection == null) {
+            return;
+        }
+        if (selection.getId() != null) {
+            supprimees.add(selection);
+        }
+        annotations.remove(selection);
+        selectionner(null);
+        changement();
+    }
+
+    private void changement() {
+        modifie.set(true);
+        aRedessiner = true;
+        liste.refresh();
+    }
+
+    // ================================================================ frise et utilitaires
+
+    /** Repères des images clés de l'annotation sélectionnée, et position actuelle. */
+    private void dessinerFrise(long t) {
+        GraphicsContext g = frise.getGraphicsContext2D();
+        double w = frise.getWidth();
+        double h = frise.getHeight();
+        g.clearRect(0, 0, w, h);
+        double duree = lecteur == null ? 0 : lecteur.getMedia().getDuration().toMillis();
+        if (!(duree > 0)) {
+            return;
+        }
+        g.setFill(Color.web("#e5e5ea"));
+        g.fillRoundRect(0, h / 2 - 2, w, 4, 4, 4);
+        if (selection != null) {
+            g.setFill(Color.web(selection.getCouleur()));
+            for (ImageCle ic : selection.getImagesCles()) {
+                double x = ic.getTempsMs() / duree * w;
+                g.fillPolygon(new double[] {x - 5, x, x + 5, x}, new double[] {h / 2, 2, h / 2, h - 2}, 4);
+            }
+        }
+        double xc = t / duree * w;
+        g.setStroke(Color.web("#1c1c1e"));
+        g.setLineWidth(2);
+        g.strokeLine(xc, 0, xc, h);
+    }
+
+    private void afficherEtat(String texte) {
+        labelEtat.setText(texte);
+    }
+
+    private static String versHex(Color c) {
+        return String.format(Locale.ROOT, "#%02X%02X%02X",
+                (int) Math.round(c.getRed() * 255), (int) Math.round(c.getGreen() * 255), (int) Math.round(c.getBlue() * 255));
+    }
+
+    private static String formater(long ms) {
+        return String.format(Locale.ROOT, "%02d:%02d.%03d", ms / 60000, (ms / 1000) % 60, ms % 1000);
+    }
+}

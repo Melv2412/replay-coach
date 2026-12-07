@@ -4,6 +4,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import ci.esatic.projet2.core.modele.Media;
 import ci.esatic.projet2.core.modele.TypeMedia;
@@ -56,6 +57,25 @@ public class MediaDao {
             try (PreparedStatement ps = c.prepareStatement("DELETE FROM media WHERE id = ?")) {
                 ps.setLong(1, id);
                 return ps.executeUpdate() == 1;
+            }
+        });
+    }
+
+    /** Premier média enregistré avec ce chemin de fichier (le plus ancien), s'il existe. */
+    public Optional<Media> trouverParChemin(String chemin) {
+        return base.transaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT section_id FROM media WHERE chemin = ? ORDER BY id LIMIT 1")) {
+                ps.setString(1, chemin);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return Optional.<Media>empty();
+                    }
+                    long sectionId = rs.getLong(1);
+                    return listerParSection(sectionId).stream()
+                            .filter(m -> m.getChemin().equals(chemin))
+                            .findFirst();
+                }
             }
         });
     }

@@ -149,6 +149,24 @@ class ProjetDepotTest {
     }
 
     @Test
+    void retrouverUnMediaParSonChemin() {
+        Projet p = depot.enregistrerNouveau(exemple());
+        long id = p.getSections().get(0).getMedias().get(0).getId();
+        assertEquals(id, depot.medias().trouverParChemin("C:/videos/tir.mp4").orElseThrow().getId());
+        assertTrue(depot.medias().trouverParChemin("inconnu.mp4").isEmpty());
+    }
+
+    @Test
+    void toucherParMediaMetAJourLaDateDuProjet() throws Exception {
+        Projet p = depot.enregistrerNouveau(exemple());
+        var avant = depot.projets().trouverParId(p.getId()).orElseThrow().getModifieLe();
+        Thread.sleep(5);
+        depot.projets().toucherParMedia(p.getSections().get(0).getMedias().get(0).getId());
+        var apres = depot.projets().trouverParId(p.getId()).orElseThrow().getModifieLe();
+        assertTrue(apres.isAfter(avant));
+    }
+
+    @Test
     void unProjetDejaEnregistreNePeutPasEtreReinsere() {
         Projet p = depot.enregistrerNouveau(exemple());
         assertThrows(IllegalArgumentException.class, () -> depot.enregistrerNouveau(p));

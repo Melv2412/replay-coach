@@ -1,0 +1,117 @@
+/* Style de l'application. Sobre : une couleur d'accent, des surfaces claires, une typographie lisible. */
+
+.root {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #f4f4f2;
+    -accent: #d9480f;          /* orange ballon de basket */
+    -texte: #1f1f1f;
+    -texte-doux: #6b6b6b;
+    -bordure: #dedcd6;
+    -surface: #ffffff;
+}
+
+.label { -fx-text-fill: -texte; }
+
+/* ---------------------------------------------------------------- barre du haut */
+.barre-haut {
+    -fx-background-color: -surface;
+    -fx-border-color: transparent transparent -bordure transparent;
+    -fx-padding: 12 20 12 20;
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
+.titre-ecran { -fx-font-size: 20px; -fx-font-weight: bold; }
+.sous-titre { -fx-text-fill: -texte-doux; }
+.titre-bloc { -fx-font-size: 14px; -fx-font-weight: bold; }
+
+/* ---------------------------------------------------------------- boutons */
+.button {
+    -fx-background-color: -surface;
+    -fx-border-color: -bordure;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+    -fx-text-fill: -texte;
+}
+.button:hover { -fx-background-color: #f0efeb; }
+.button:pressed { -fx-background-color: #e6e4de; }
+.button:disabled { -fx-opacity: 0.45; }
+
+.button.principal {
+    -fx-background-color: -accent;
+    -fx-border-color: -accent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.button.principal:hover { -fx-background-color: #c23f0b; }
+.button.discret {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.button.discret:hover { -fx-background-color: #ebe9e4; }
+.button.danger { -fx-text-fill: #b42318; }
+
+/* ---------------------------------------------------------------- cartes de projet */
+.carte {
+    -fx-background-color: -surface;
+    -fx-border-color: -bordure;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 16;
+    -fx-spacing: 6;
+    -fx-cursor: hand;
+}
+.carte:hover { -fx-border-color: -accent; }
+.carte-titre { -fx-font-size: 16px; -fx-font-weight: bold; }
+.carte-info { -fx-text-fill: -texte-doux; -fx-font-size: 12px; }
+.etiquette-sport {
+    -fx-text-fill: -accent;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.vide { -fx-text-fill: -texte-doux; -fx-font-size: 14px; }
+
+/* ---------------------------------------------------------------- éditeur */
+.panneau {
+    -fx-background-color: -surface;
+    -fx-border-color: -bordure;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 12;
+    -fx-spacing: 8;
+}
+.list-view { -fx-background-insets: 0; -fx-border-color: transparent; }
+.list-cell:filled:selected { -fx-background-color: #fbe3d6; -fx-text-fill: -texte; }
+
+.zone-depot {
+    -fx-border-color: -bordure;
+    -fx-border-style: segments(6, 4);
+    -fx-border-radius: 8;
+    -fx-padding: 14;
+    -fx-alignment: center;
+}
+.zone-depot.survol { -fx-border-color: -accent; -fx-background-color: #fdf1ea; }
+
+.tuile-media {
+    -fx-background-color: #faf9f6;
+    -fx-border-color: -bordure;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8;
+    -fx-spacing: 6;
+    -fx-alignment: top-center;
+}
+.tuile-media:hover { -fx-border-color: -accent; }
+.type-media { -fx-text-fill: -texte-doux; -fx-font-size: 11px; -fx-font-weight: bold; }
+.introuvable { -fx-text-fill: #b42318; -fx-font-size: 11px; }
+
+.enregistre { -fx-text-fill: -texte-doux; -fx-font-size: 12px; }
+
+/* ---------------------------------------------------------------- mode apprenant */
+.chapitre { -fx-padding: 10 14 10 14; -fx-cursor: hand; -fx-background-radius: 6; }
+.chapitre:hover { -fx-background-color: #ebe9e4; }
+.chapitre.actif { -fx-background-color: #fbe3d6; }
+.chapitre-numero { -fx-text-fill: -accent; -fx-font-weight: bold; }

@@ -21,11 +21,11 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 1 | Socle du projet (Maven multi-modules) | Les deux | ☑ |
 | 2 | Prototypes à risque (zoom synchronisé, capteur → PC) | Déric / Melvin | ☑ |
 | 3 | Modèle et persistance | Déric | ☑ |
-| 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ☐ |
+| 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ◐ code écrit, à valider |
 | 5 | Zoom et vitesses de lecture | Déric | ☐ |
 | 6 | Marqueurs | Déric | ☐ |
 | 7 | Moteur d'annotations (logique) | Melvin | ☑ |
-| 8 | Annotations dans l'interface | Melvin | ☐ |
+| 8 | Annotations dans l'interface | Melvin | ◐ code écrit, à valider |
 | 9 | Firmware ESP32 | Melvin | ☐ |
 | 10 | Microservice `iot-service` | Melvin | ☐ |
 | 11 | `iot-client` et intégration dans l'application | Melvin | ☐ |
@@ -74,6 +74,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - **Lecteur vidéo** : lecture, pause, barre de progression, image par image.
 - **Mode apprenant.**
 - ✅ **Terminé quand :** on crée un module complet et on le relit après redémarrage.
+- **Fichiers :** `app/.../navigation/` (navigation animée entre écrans), `app/.../ecrans/` (`EcranAccueil`, `EcranEditeur`, `EcranLecteur`, `EcranApprenant`), `AppContexte` et `Taches` (base + travail en arrière-plan), `style.css`. Enregistrement automatique dans `~/.projet2/projet2.db`.
 
 ### Étape 5 : Zoom et lecture
 - Zoom par sélection d'un rectangle, avec une fenêtre synchronisée.
@@ -101,6 +102,8 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Placement sur les images clés, rendu interpolé pendant la lecture.
 - Anti-aliasing activable.
 - ✅ **Terminé quand :** une courbe posée sur 3 images clés suit le geste pendant la lecture.
+- **Fichiers :** `app/.../annotation/` (rendus extensibles `RenduAnnotation` + `Rendus`, calque `CalqueAnnotations`), `app/.../lecteur/` (`LecteurAnnoteVue` réutilisable, démo `LecteurAnnoteLauncher` reliée à SQLite dans `~/.projet2/projet2.db`).
+- **Reste à faire :** l'anti-aliasing activable (JavaFX lisse déjà les tracés par défaut ; l'option sera traitée avec l'étape avancée).
 
 ### Étape 9 : Firmware ESP32
 - Mesures à 100 Hz, envoi UDP (messages `M;`, `B;`, `F;`, `S;`).

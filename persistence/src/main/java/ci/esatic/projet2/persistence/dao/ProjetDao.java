@@ -66,6 +66,20 @@ public class ProjetDao {
         });
     }
 
+    /** Signale une modification du projet qui contient ce média. */
+    public void toucherParMedia(long mediaId) {
+        base.transaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE projet SET modifie_le = ? WHERE id = "
+                    + "(SELECT s.projet_id FROM section s JOIN media m ON m.section_id = s.id WHERE m.id = ?)")) {
+                ps.setString(1, Instant.now().toString());
+                ps.setLong(2, mediaId);
+                ps.executeUpdate();
+                return null;
+            }
+        });
+    }
+
     /** Supprime le projet et, par cascade, tout son contenu. */
     public boolean supprimer(long id) {
         return base.transaction(c -> {

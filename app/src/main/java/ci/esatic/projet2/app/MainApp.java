@@ -1,57 +1,53 @@
 package ci.esatic.projet2.app;
 
+import ci.esatic.projet2.app.ecrans.EcranAccueil;
+import ci.esatic.projet2.app.navigation.Navigateur;
 import ci.esatic.projet2.core.ProjetInfo;
 import javafx.animation.FadeTransition;
-import javafx.animation.ParallelTransition;
-import javafx.animation.TranslateTransition;
 import javafx.application.Application;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
 /**
- * Fenêtre de démarrage (étape 1 : socle).
- * Elle sera remplacée par l'écran d'accueil à l'étape 4.
+ * Application principale : écran d'accueil, puis éditeur, lecteur annoté et mode apprenant.
+ * Les données sont dans ~/.projet2/projet2.db.
  */
 public class MainApp extends Application {
 
+    private AppContexte contexte;
+
     @Override
     public void start(Stage stage) {
-        Label titre = new Label("Entraînement sportif");
-        titre.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #1d1d1f;");
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> AppContexte.afficherErreur(e));
+        contexte = new AppContexte();
+        Navigateur navigateur = new Navigateur();
+        navigateur.demarrer(new EcranAccueil(contexte, navigateur));
 
-        Label sousTitre = new Label("Socle du projet prêt : core, persistence, iot-client, app, iot-service.");
-        sousTitre.setStyle("-fx-font-size: 14px; -fx-text-fill: #555555;");
-
-        Label version = new Label("Java " + System.getProperty("java.version")
-                + "  ·  JavaFX " + System.getProperty("javafx.runtime.version"));
-        version.setStyle("-fx-font-size: 12px; -fx-text-fill: #888888;");
-
-        VBox racine = new VBox(10, titre, sousTitre, version);
-        racine.setAlignment(Pos.CENTER_LEFT);
-        racine.setPadding(new Insets(40));
-        racine.setStyle("-fx-background-color: #fafafa;");
-
+        Scene scene = new Scene(navigateur.racine(), 1240, 800);
+        scene.getStylesheets().add(MainApp.class.getResource("style.css").toExternalForm());
         stage.setTitle(ProjetInfo.titreFenetre());
-        stage.setScene(new Scene(racine, 720, 420));
+        stage.setMinWidth(1100);
+        stage.setMinHeight(700);
+        stage.setScene(scene);
+        stage.setOnCloseRequest(e -> {
+            if (!navigateur.peutQuitter()) {
+                e.consume();
+            }
+        });
         stage.show();
 
-        animerEntree(racine);
+        navigateur.racine().setOpacity(0);
+        FadeTransition fondu = new FadeTransition(Duration.millis(450), navigateur.racine());
+        fondu.setToValue(1);
+        fondu.play();
     }
 
-    /** Apparition en fondu avec une légère montée. */
-    private void animerEntree(VBox racine) {
-        racine.setOpacity(0);
-        FadeTransition fondu = new FadeTransition(Duration.millis(450), racine);
-        fondu.setToValue(1);
-        TranslateTransition montee = new TranslateTransition(Duration.millis(450), racine);
-        montee.setFromY(12);
-        montee.setToY(0);
-        new ParallelTransition(fondu, montee).play();
+    @Override
+    public void stop() {
+        if (contexte != null) {
+            contexte.close();
+        }
     }
 
     public static void main(String[] args) {
