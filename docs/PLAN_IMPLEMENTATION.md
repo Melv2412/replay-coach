@@ -20,7 +20,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 0 | Cadrage (date de rendu, format de la présentation) | Les deux | ☐ |
 | 1 | Socle du projet (Maven multi-modules) | Les deux | ☑ |
 | 2 | Prototypes à risque (zoom synchronisé, capteur → PC) | Déric / Melvin | ☑ |
-| 3 | Modèle et persistance | Déric | ☐ |
+| 3 | Modèle et persistance | Déric | ☑ |
 | 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ☐ |
 | 5 | Zoom et vitesses de lecture | Déric | ☐ |
 | 6 | Marqueurs | Déric | ☐ |
@@ -66,6 +66,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - `core` : classes `Projet`, `Section`, `Media`, `Annotation` (interface), `ImageCle`, `Marqueur`.
 - `persistence` : SQLite + JDBC, DAO, création automatique des tables, export et import JSON (Jackson).
 - ✅ **Terminé quand :** les tests JUnit (créer, relire, modifier, supprimer un projet) passent.
+- **Résultat (07/12/2026) :** modèle dans `core/.../modele/`, base dans `persistence/` (`BaseDeDonnees`, DAO, `ProjetDepot`, `ImportExportJson`). 15 tests JUnit au vert (modèle, CRUD, chargement complet, suppression en cascade, transactions, import/export JSON).
 
 ### Étape 4 : Étape de base du sujet
 - Écran **Accueil** : liste des projets, création, ouverture.
