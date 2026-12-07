@@ -24,7 +24,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ☐ |
 | 5 | Zoom et vitesses de lecture | Déric | ☐ |
 | 6 | Marqueurs | Déric | ☐ |
-| 7 | Moteur d'annotations (logique) | Melvin | ☐ |
+| 7 | Moteur d'annotations (logique) | Melvin | ☑ |
 | 8 | Annotations dans l'interface | Melvin | ☐ |
 | 9 | Firmware ESP32 | Melvin | ☐ |
 | 10 | Microservice `iot-service` | Melvin | ☐ |
@@ -94,6 +94,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Interface `Annotation`, splines Catmull-Rom, interpolation entre images clés.
 - Calcul séparé du dessin, pour pouvoir tester sans JavaFX.
 - ✅ **Terminé quand :** les tests JUnit des calculs (spline, interpolation) passent.
+- **Résultat (07/12/2026) :** `core/.../calcul/` : `SplineCatmullRom` (version centripète, sans boucles parasites), `Interpolateur` (modes linéaire et lissé, rééchantillonnage quand le nombre de points change). 14 tests JUnit au vert. Prototype visuel : `CourbePrototypeLauncher` (module `app`).
 
 ### Étape 8 : Annotations dans l'interface
 - Calque `Canvas` posé sur la vidéo : outils point et courbe, couleur, épaisseur.
