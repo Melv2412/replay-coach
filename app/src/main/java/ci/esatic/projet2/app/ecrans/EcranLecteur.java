@@ -11,6 +11,7 @@ import ci.esatic.projet2.app.lecteur.SauvegardeAnnotations;
 import ci.esatic.projet2.app.navigation.Ecran;
 import ci.esatic.projet2.app.navigation.Navigateur;
 import ci.esatic.projet2.core.modele.Annotation;
+import ci.esatic.projet2.core.modele.Marqueur;
 import ci.esatic.projet2.core.modele.Media;
 import ci.esatic.projet2.core.modele.TypeMedia;
 import javafx.scene.Parent;
@@ -26,6 +27,10 @@ import javafx.scene.layout.Region;
 /** Annotation d'un média du module : vidéo (lecteur de l'étape 8) ou image fixe. */
 public final class EcranLecteur implements Ecran {
 
+    /** Ce qu'on charge depuis la base pour ce média. */
+    private record Contenu(List<Annotation> annotations, List<Marqueur> marqueurs) {
+    }
+
     private final AppContexte contexte;
     private final Navigateur navigateur;
     private final Media media;
@@ -39,8 +44,13 @@ public final class EcranLecteur implements Ecran {
         this.media = media;
         this.lecteur = media.getType() == TypeMedia.IMAGE ? new AnnotateurImageVue() : new LecteurAnnoteVue();
         construire();
-        contexte.taches().lancer(() -> contexte.depot().annotations().listerParMedia(media.getId()),
-                annotations -> lecteur.charger(new File(media.getChemin()), annotations));
+        contexte.taches().lancer(
+                () -> new Contenu(contexte.depot().annotations().listerParMedia(media.getId()),
+                        contexte.depot().marqueurs().listerParMedia(media.getId())),
+                contenu -> {
+                    lecteur.charger(new File(media.getChemin()), contenu.annotations());
+                    lecteur.chargerMarqueurs(contenu.marqueurs());
+                });
     }
 
     @Override
@@ -73,9 +83,12 @@ public final class EcranLecteur implements Ecran {
     private boolean enregistrer(boolean synchrone) {
         List<Annotation> annotations = lecteur.getAnnotations();
         List<Annotation> supprimees = lecteur.getAnnotationsSupprimees();
+        List<Marqueur> marqueurs = lecteur.getMarqueurs();
+        List<Marqueur> marqueursSupprimes = lecteur.getMarqueursSupprimes();
         Long duree = lecteur.dureeConnueMs().orElse(null);
         Runnable travail = () -> {
-            SauvegardeAnnotations.enregistrer(contexte.base(), contexte.depot(), media, annotations, supprimees, duree);
+            SauvegardeAnnotations.enregistrer(contexte.base(), contexte.depot(), media, annotations, supprimees,
+                    marqueurs, marqueursSupprimes, duree);
             contexte.depot().projets().toucherParMedia(media.getId());
         };
         if (synchrone) {
@@ -102,7 +115,7 @@ public final class EcranLecteur implements Ecran {
         }
         ButtonType oui = new ButtonType("Enregistrer");
         ButtonType non = new ButtonType("Ne pas enregistrer");
-        Alert alerte = new Alert(Alert.AlertType.CONFIRMATION, "Les annotations de ce média ont été modifiées.",
+        Alert alerte = new Alert(Alert.AlertType.CONFIRMATION, "Les annotations ou les marqueurs de ce média ont été modifiés.",
                 oui, non, ButtonType.CANCEL);
         alerte.setHeaderText("Enregistrer les modifications ?");
         ButtonType choix = alerte.showAndWait().orElse(ButtonType.CANCEL);

@@ -206,6 +206,7 @@ public final class EcranApprenant implements Ecran {
                 LecteurAnnoteVue lecteur = new LecteurAnnoteVue();
                 lecteur.setEditionActive(false);
                 lecteur.charger(f, m.getAnnotations());
+                lecteur.chargerMarqueurs(m.getMarqueurs());
                 lecteursVideo.add(lecteur);
                 yield lecteur;
             }

@@ -23,7 +23,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 3 | Modèle et persistance | Déric | ☑ |
 | 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ◐ code écrit, à valider |
 | 5 | Zoom et vitesses de lecture | Déric | ◐ code écrit, à valider |
-| 6 | Marqueurs | Déric | ☐ |
+| 6 | Marqueurs | Déric | ◐ code écrit, à valider |
 | 7 | Moteur d'annotations (logique) | Melvin | ☑ |
 | 8 | Annotations dans l'interface | Melvin | ◐ code écrit, à valider |
 | 9 | Firmware ESP32 | Melvin | ☐ |
@@ -87,6 +87,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Créer (avec un libellé), supprimer, aller au suivant ou au précédent, liste cliquable.
 - Sauvegarde en base et export JSON.
 - ✅ **Terminé quand :** les marqueurs sont retrouvés après un redémarrage.
+- **Fichiers :** marqueurs dans `LecteurAnnoteVue` (« + Marqueur ici », Renommer, Supprimer, ◀ / ▶, menu « Marqueurs », repères sur la frise), enregistrés par `SauvegardeAnnotations` (test JUnit). Navigation disponible aussi en mode apprenant.
 
 ---
 
@@ -105,7 +106,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - ✅ **Terminé quand :** une courbe posée sur 3 images clés suit le geste pendant la lecture.
 - **Images fixes (exigence intermédiaire du sujet) :** `AnnotateurImageVue` (une seule image clé à t = 0), même écran d'annotation que les vidéos grâce à l'interface `EditeurAnnotations`.
 - **Fichiers :** `app/.../annotation/` (rendus extensibles `RenduAnnotation` + `Rendus`, calque `CalqueAnnotations`), `app/.../lecteur/` (`LecteurAnnoteVue` réutilisable, démo `LecteurAnnoteLauncher` reliée à SQLite dans `~/.projet2/projet2.db`).
-- **Reste à faire :** l'anti-aliasing activable (JavaFX lisse déjà les tracés par défaut ; l'option sera traitée avec l'étape avancée).
+- **Anti-aliasing activable :** case « Anti-aliasing » sous la vidéo. Décochée, le calque est rendu sur un brouillon puis chaque pixel est rendu opaque ou transparent (effet escalier visible).
 
 ### Étape 9 : Firmware ESP32
 - Mesures à 100 Hz, envoi UDP (messages `M;`, `B;`, `F;`, `S;`).

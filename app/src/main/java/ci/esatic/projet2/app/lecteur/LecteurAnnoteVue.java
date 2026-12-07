@@ -11,7 +11,9 @@ import ci.esatic.projet2.core.calcul.Interpolateur;
 import ci.esatic.projet2.core.calcul.ModeInterpolation;
 import ci.esatic.projet2.core.modele.Annotation;
 import ci.esatic.projet2.core.modele.ImageCle;
+import ci.esatic.projet2.core.modele.Marqueur;
 import ci.esatic.projet2.core.modele.Point;
+import ci.esatic.projet2.core.modele.SourceMarqueur;
 import ci.esatic.projet2.core.modele.TypeAnnotation;
 import javafx.animation.AnimationTimer;
 import javafx.beans.property.BooleanProperty;
@@ -25,13 +27,17 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
@@ -92,6 +98,15 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
     private int poigneeDeplacee = -1;
     private boolean editionActive = true;
 
+    // marqueurs
+    private static final long TOLERANCE_MARQUEUR_MS = 40;
+    private final ObservableList<Marqueur> marqueurs = FXCollections.observableArrayList();
+    private final List<Marqueur> marqueursSupprimes = new ArrayList<>();
+    private final MenuButton menuMarqueurs = new MenuButton("Marqueurs");
+
+    // anti-aliasing
+    private final CheckBox caseAntialiasing = new CheckBox("Anti-aliasing");
+
     // zoom
     private static final double LARGEUR_ZOOM = 480;
     private final ToggleButton boutonZoom = new ToggleButton("Zoom");
@@ -103,6 +118,7 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         construireZoneVideo();
         construireBarreLecture();
         construirePanneauAnnotations();
+        majMenuMarqueurs();
         brancherSouris();
         demarrerBoucleAffichage();
         setPadding(new Insets(12));
@@ -131,6 +147,9 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         }
         annotations.setAll(existantes);
         supprimees.clear();
+        marqueurs.clear();
+        marqueursSupprimes.clear();
+        majMenuMarqueurs();
         selectionner(null);
         modifie.set(false);
 
@@ -150,6 +169,24 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
             boutonLecture.setText("Lecture");
         });
         lecteur.setOnError(() -> afficherEtat("Erreur de lecture : " + lecteur.getError().getMessage()));
+    }
+
+    @Override
+    public void chargerMarqueurs(List<Marqueur> liste) {
+        marqueurs.setAll(liste);
+        marqueurs.sort((a, b) -> Long.compare(a.getTempsMs(), b.getTempsMs()));
+        majMenuMarqueurs();
+        aRedessiner = true;
+    }
+
+    @Override
+    public List<Marqueur> getMarqueurs() {
+        return List.copyOf(marqueurs);
+    }
+
+    @Override
+    public List<Marqueur> getMarqueursSupprimes() {
+        return List.copyOf(marqueursSupprimes);
     }
 
     @Override
@@ -173,6 +210,7 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
     @Override
     public void marquerEnregistre() {
         supprimees.clear();
+        marqueursSupprimes.clear();
         modifie.set(false);
         liste.refresh();
     }
@@ -259,8 +297,22 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         HBox ligne = new HBox(8, boutonLecture, imagePrec, imageSuiv, new Label("Vitesse"), vitesse, boutonZoom,
                 barreTemps, labelTemps);
         ligne.setAlignment(Pos.CENTER_LEFT);
+        Button marqueurPrec = new Button("◀ Marqueur");
+        marqueurPrec.setOnAction(e -> sauterMarqueur(-1));
+        Button marqueurSuiv = new Button("Marqueur ▶");
+        marqueurSuiv.setOnAction(e -> sauterMarqueur(+1));
+        caseAntialiasing.setSelected(true);
+        caseAntialiasing.setOnAction(e -> {
+            calque.setAntialiasing(caseAntialiasing.isSelected());
+            aRedessiner = true;
+        });
+        Region espaceMarqueurs = new Region();
+        HBox.setHgrow(espaceMarqueurs, Priority.ALWAYS);
+        HBox ligneMarqueurs = new HBox(8, marqueurPrec, menuMarqueurs, marqueurSuiv, espaceMarqueurs, caseAntialiasing);
+        ligneMarqueurs.setAlignment(Pos.CENTER_LEFT);
+
         labelEtat.setStyle("-fx-text-fill: #666666;");
-        VBox bas = new VBox(6, frise, ligne, labelEtat);
+        VBox bas = new VBox(6, frise, ligne, ligneMarqueurs, labelEtat);
         bas.setPadding(new Insets(8, 0, 0, 0));
         setBottom(bas);
     }
@@ -326,7 +378,16 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
             }
         });
 
+        Button ajouterMarqueur = new Button("+ Marqueur ici");
+        ajouterMarqueur.setOnAction(e -> ajouterMarqueur());
+        Button renommerMarqueur = new Button("Renommer");
+        renommerMarqueur.setOnAction(e -> renommerMarqueur());
+        Button supprimerMarqueur = new Button("Supprimer");
+        supprimerMarqueur.setOnAction(e -> supprimerMarqueur());
+
         VBox panneau = new VBox(8,
+                titre("Marqueurs"), new HBox(6, ajouterMarqueur, renommerMarqueur, supprimerMarqueur),
+                new Separator(),
                 titre("Annotations"), liste,
                 new HBox(6, nouvelleCourbe, nouveauxPoints),
                 new Separator(),
@@ -581,6 +642,90 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         liste.refresh();
     }
 
+    // ================================================================ marqueurs
+
+    private void ajouterMarqueur() {
+        if (lecteur == null) {
+            return;
+        }
+        if (enLecture()) {
+            basculerLecture();
+        }
+        long t = tempsCourant();
+        TextInputDialog d = new TextInputDialog("Marqueur " + (marqueurs.size() + 1));
+        d.setTitle("Nouveau marqueur");
+        d.setHeaderText("Marqueur à " + formater(t) + " (ex. : Préparation, Impulsion, Lâcher)");
+        d.showAndWait().ifPresent(libelle -> {
+            Marqueur m = new Marqueur(t, libelle, SourceMarqueur.MANUEL);
+            marqueurs.add(m);
+            marqueurs.sort((a, b) -> Long.compare(a.getTempsMs(), b.getTempsMs()));
+            majMenuMarqueurs();
+            changement();
+            afficherEtat("Marqueur « " + m.getLibelle() + " » ajouté à " + formater(t) + ".");
+        });
+    }
+
+    /** Marqueur situé à l'instant affiché (à quelques ms près), s'il y en a un. */
+    private Optional<Marqueur> marqueurIci() {
+        long t = tempsCourant();
+        return marqueurs.stream().filter(m -> Math.abs(m.getTempsMs() - t) <= TOLERANCE_MARQUEUR_MS).findFirst();
+    }
+
+    private void renommerMarqueur() {
+        marqueurIci().ifPresentOrElse(m -> {
+            TextInputDialog d = new TextInputDialog(m.getLibelle());
+            d.setTitle("Renommer le marqueur");
+            d.setHeaderText("Nouveau nom");
+            d.showAndWait().ifPresent(libelle -> {
+                m.setLibelle(libelle);
+                majMenuMarqueurs();
+                changement();
+            });
+        }, () -> afficherEtat("Place-toi sur un marqueur (◀ / ▶ ou menu « Marqueurs ») pour le renommer."));
+    }
+
+    private void supprimerMarqueur() {
+        marqueurIci().ifPresentOrElse(m -> {
+            if (m.getId() != null) {
+                marqueursSupprimes.add(m);
+            }
+            marqueurs.remove(m);
+            majMenuMarqueurs();
+            changement();
+            afficherEtat("Marqueur « " + m.getLibelle() + " » supprimé.");
+        }, () -> afficherEtat("Place-toi sur un marqueur (◀ / ▶ ou menu « Marqueurs ») pour le supprimer."));
+    }
+
+    private void sauterMarqueur(int sens) {
+        if (marqueurs.isEmpty()) {
+            return;
+        }
+        long t = tempsCourant();
+        Optional<Marqueur> cible = sens > 0
+                ? marqueurs.stream().filter(m -> m.getTempsMs() > t + TOLERANCE_MARQUEUR_MS).findFirst()
+                : marqueurs.stream().filter(m -> m.getTempsMs() < t - TOLERANCE_MARQUEUR_MS).reduce((a, b) -> b);
+        cible.ifPresent(this::allerAuMarqueur);
+    }
+
+    private void allerAuMarqueur(Marqueur m) {
+        if (enLecture()) {
+            basculerLecture();
+        }
+        allerA(m.getTempsMs());
+        afficherEtat("Marqueur « " + m.getLibelle() + " » (" + formater(m.getTempsMs()) + ").");
+    }
+
+    private void majMenuMarqueurs() {
+        menuMarqueurs.getItems().clear();
+        for (Marqueur m : marqueurs) {
+            MenuItem item = new MenuItem(formater(m.getTempsMs()) + "   " + m.getLibelle());
+            item.setOnAction(e -> allerAuMarqueur(m));
+            menuMarqueurs.getItems().add(item);
+        }
+        menuMarqueurs.setText("Marqueurs (" + marqueurs.size() + ")");
+        menuMarqueurs.setDisable(marqueurs.isEmpty());
+    }
+
     // ================================================================ zoom
 
     private void dessinerRectangleZoom() {
@@ -678,6 +823,11 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
                 double x = ic.getTempsMs() / duree * w;
                 g.fillPolygon(new double[] {x - 5, x, x + 5, x}, new double[] {h / 2, 2, h / 2, h - 2}, 4);
             }
+        }
+        g.setFill(Color.web("#4a4a4a"));
+        for (Marqueur m : marqueurs) {
+            double x = m.getTempsMs() / duree * w;
+            g.fillRect(x - 1.5, h / 2 + 3, 3, h / 2 - 3);
         }
         double xc = t / duree * w;
         g.setStroke(Color.web("#1c1c1e"));

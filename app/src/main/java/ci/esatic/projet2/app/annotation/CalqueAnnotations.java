@@ -7,7 +7,12 @@ import ci.esatic.projet2.core.calcul.ModeInterpolation;
 import ci.esatic.projet2.core.modele.Annotation;
 import ci.esatic.projet2.core.modele.Point;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
 /**
@@ -24,6 +29,10 @@ public class CalqueAnnotations extends Canvas {
     private static final long TOLERANCE_IMAGE_CLE_MS = 20;
 
     private ModeInterpolation mode = ModeInterpolation.LISSE;
+    private boolean antialiasing = true;
+    private Canvas brouillon;
+    private WritableImage capture;
+    private WritableImage seuillee;
 
     public CalqueAnnotations() {
         super(0, 0);
@@ -38,6 +47,20 @@ public class CalqueAnnotations extends Canvas {
     }
 
     /**
+     * Anti-aliasing (étape avancée du sujet).
+     * Activé : JavaFX lisse les bords des tracés (pixels de bord semi-transparents).
+     * Désactivé : on supprime ce lissage en rendant chaque pixel soit opaque, soit transparent,
+     * ce qui fait apparaître l'effet « escalier » sur les courbes.
+     */
+    public void setAntialiasing(boolean actif) {
+        this.antialiasing = actif;
+    }
+
+    public boolean isAntialiasing() {
+        return antialiasing;
+    }
+
+    /**
      * @param annotations toutes les annotations du média
      * @param tMs         instant affiché
      * @param selection   annotation en cours d'édition (ou null)
@@ -46,7 +69,49 @@ public class CalqueAnnotations extends Canvas {
     public void redessiner(List<Annotation> annotations, long tMs, Annotation selection, List<Point> edition) {
         GraphicsContext g = getGraphicsContext2D();
         g.clearRect(0, 0, getWidth(), getHeight());
-        dessiner(g, getWidth(), getHeight(), annotations, tMs, mode, selection, edition, true);
+        if (antialiasing || getWidth() < 1 || getHeight() < 1) {
+            dessiner(g, getWidth(), getHeight(), annotations, tMs, mode, selection, edition, true);
+            return;
+        }
+        // Sans anti-aliasing : dessin sur un brouillon, puis seuillage de la transparence pixel par pixel.
+        int w = (int) Math.ceil(getWidth());
+        int h = (int) Math.ceil(getHeight());
+        if (brouillon == null || brouillon.getWidth() != w || brouillon.getHeight() != h) {
+            brouillon = new Canvas(w, h);
+            capture = new WritableImage(w, h);
+            seuillee = new WritableImage(w, h);
+        }
+        GraphicsContext gb = brouillon.getGraphicsContext2D();
+        gb.clearRect(0, 0, w, h);
+        dessiner(gb, w, h, annotations, tMs, mode, selection, edition, true);
+        SnapshotParameters parametres = new SnapshotParameters();
+        parametres.setFill(Color.TRANSPARENT);
+        brouillon.snapshot(parametres, capture);
+        seuiller(capture, seuillee, w, h);
+        g.drawImage(seuillee, 0, 0);
+    }
+
+    /**
+     * Chaque pixel devient totalement opaque (alpha ≥ 50 %) ou totalement transparent.
+     * Le format IntArgb n'est pas prémultiplié : la couleur lue est déjà la vraie couleur.
+     */
+    private static void seuiller(WritableImage source, WritableImage cible, int w, int h) {
+        PixelReader lecture = source.getPixelReader();
+        PixelWriter ecriture = cible.getPixelWriter();
+        int[] ligne = new int[w];
+        for (int y = 0; y < h; y++) {
+            lecture.getPixels(0, y, w, 1, PixelFormat.getIntArgbInstance(), ligne, 0, w);
+            for (int x = 0; x < w; x++) {
+                int argb = ligne[x];
+                int alpha = argb >>> 24;
+                if (alpha < 128) {
+                    ligne[x] = 0;
+                } else {
+                    ligne[x] = 0xFF000000 | (argb & 0x00FFFFFF); // même couleur, opacité totale
+                }
+            }
+            ecriture.setPixels(0, y, w, 1, PixelFormat.getIntArgbInstance(), ligne, 0, w);
+        }
     }
 
     /**
