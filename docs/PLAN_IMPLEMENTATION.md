@@ -22,7 +22,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 2 | Prototypes à risque (zoom synchronisé, capteur → PC) | Déric / Melvin | ☑ |
 | 3 | Modèle et persistance | Déric | ☑ |
 | 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ◐ code écrit, à valider |
-| 5 | Zoom et vitesses de lecture | Déric | ☐ |
+| 5 | Zoom et vitesses de lecture | Déric | ◐ code écrit, à valider |
 | 6 | Marqueurs | Déric | ☐ |
 | 7 | Moteur d'annotations (logique) | Melvin | ☑ |
 | 8 | Annotations dans l'interface | Melvin | ◐ code écrit, à valider |
@@ -81,6 +81,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Plusieurs zooms ouverts en même temps.
 - Vitesses de lecture ×0,25, ×0,5, ×1, ×2.
 - ✅ **Terminé quand :** les zooms restent synchronisés en lecture, en pause, en déplacement et au ralenti.
+- **Fichiers :** zoom intégré à `LecteurAnnoteVue` (bouton « Zoom », plusieurs fenêtres, annotations affichées dans les zooms, disponible aussi en mode apprenant).
 
 ### Étape 6 : Marqueurs
 - Créer (avec un libellé), supprimer, aller au suivant ou au précédent, liste cliquable.
@@ -102,6 +103,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Placement sur les images clés, rendu interpolé pendant la lecture.
 - Anti-aliasing activable.
 - ✅ **Terminé quand :** une courbe posée sur 3 images clés suit le geste pendant la lecture.
+- **Images fixes (exigence intermédiaire du sujet) :** `AnnotateurImageVue` (une seule image clé à t = 0), même écran d'annotation que les vidéos grâce à l'interface `EditeurAnnotations`.
 - **Fichiers :** `app/.../annotation/` (rendus extensibles `RenduAnnotation` + `Rendus`, calque `CalqueAnnotations`), `app/.../lecteur/` (`LecteurAnnoteVue` réutilisable, démo `LecteurAnnoteLauncher` reliée à SQLite dans `~/.projet2/projet2.db`).
 - **Reste à faire :** l'anti-aliasing activable (JavaFX lisse déjà les tracés par défaut ; l'option sera traitée avec l'étape avancée).
 

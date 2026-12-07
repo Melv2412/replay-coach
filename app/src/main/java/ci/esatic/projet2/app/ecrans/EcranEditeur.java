@@ -484,15 +484,16 @@ public final class EcranEditeur implements Ecran {
             apercu.getChildren().add(icone);
         }
 
+        boolean annotable = m.getType() != TypeMedia.AUDIO;
         Label type = new Label(Formats.libelle(m.getType())
-                + (m.getType() == TypeMedia.VIDEO ? "  ·  " + m.getAnnotations().size() + " annotation(s)" : ""));
+                + (annotable ? "  ·  " + m.getAnnotations().size() + " annotation(s)" : ""));
         type.getStyleClass().add("type-media");
         Label nom = new Label(fichier.getName());
         nom.setMaxWidth(LARGEUR_VIGNETTE);
 
         HBox actions = new HBox(4);
         actions.setAlignment(Pos.CENTER);
-        if (m.getType() == TypeMedia.VIDEO) {
+        if (annotable) {
             Button annoter = new Button("Annoter");
             annoter.getStyleClass().add("principal");
             annoter.setDisable(!fichier.exists());

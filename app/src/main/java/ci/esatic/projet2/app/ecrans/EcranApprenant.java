@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import ci.esatic.projet2.app.AppContexte;
+import ci.esatic.projet2.app.lecteur.AnnotateurImageVue;
 import ci.esatic.projet2.app.lecteur.LecteurAnnoteVue;
 import ci.esatic.projet2.app.navigation.Ecran;
 import ci.esatic.projet2.app.navigation.Navigateur;
@@ -191,9 +192,15 @@ public final class EcranApprenant implements Ecran {
         }
         return switch (m.getType()) {
             case IMAGE -> {
-                ImageView iv = new ImageView(new Image(f.toURI().toString(), LARGEUR_CONTENU, 0, true, true, true));
-                iv.setPreserveRatio(true);
-                yield iv;
+                if (m.getAnnotations().isEmpty()) {
+                    ImageView iv = new ImageView(new Image(f.toURI().toString(), LARGEUR_CONTENU, 0, true, true, true));
+                    iv.setPreserveRatio(true);
+                    yield iv;
+                }
+                AnnotateurImageVue imageAnnotee = new AnnotateurImageVue();
+                imageAnnotee.setEditionActive(false);
+                imageAnnotee.charger(f, m.getAnnotations());
+                yield imageAnnotee;
             }
             case VIDEO -> {
                 LecteurAnnoteVue lecteur = new LecteurAnnoteVue();

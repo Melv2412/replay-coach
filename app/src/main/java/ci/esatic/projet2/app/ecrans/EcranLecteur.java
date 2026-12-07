@@ -4,12 +4,15 @@ import java.io.File;
 import java.util.List;
 
 import ci.esatic.projet2.app.AppContexte;
+import ci.esatic.projet2.app.lecteur.AnnotateurImageVue;
+import ci.esatic.projet2.app.lecteur.EditeurAnnotations;
 import ci.esatic.projet2.app.lecteur.LecteurAnnoteVue;
 import ci.esatic.projet2.app.lecteur.SauvegardeAnnotations;
 import ci.esatic.projet2.app.navigation.Ecran;
 import ci.esatic.projet2.app.navigation.Navigateur;
 import ci.esatic.projet2.core.modele.Annotation;
 import ci.esatic.projet2.core.modele.Media;
+import ci.esatic.projet2.core.modele.TypeMedia;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -20,20 +23,21 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
-/** Annotation d'une vidéo du module (réutilise le lecteur de l'étape 8). */
+/** Annotation d'un média du module : vidéo (lecteur de l'étape 8) ou image fixe. */
 public final class EcranLecteur implements Ecran {
 
     private final AppContexte contexte;
     private final Navigateur navigateur;
     private final Media media;
     private final BorderPane racine = new BorderPane();
-    private final LecteurAnnoteVue lecteur = new LecteurAnnoteVue();
+    private final EditeurAnnotations lecteur;
     private final Label etat = new Label();
 
     public EcranLecteur(AppContexte contexte, Navigateur navigateur, Media media) {
         this.contexte = contexte;
         this.navigateur = navigateur;
         this.media = media;
+        this.lecteur = media.getType() == TypeMedia.IMAGE ? new AnnotateurImageVue() : new LecteurAnnoteVue();
         construire();
         contexte.taches().lancer(() -> contexte.depot().annotations().listerParMedia(media.getId()),
                 annotations -> lecteur.charger(new File(media.getChemin()), annotations));
@@ -62,14 +66,14 @@ public final class EcranLecteur implements Ecran {
         HBox haut = new HBox(retour, titre, espace, etat, enregistrer);
         haut.getStyleClass().add("barre-haut");
         racine.setTop(haut);
-        racine.setCenter(lecteur);
+        racine.setCenter(lecteur.vue());
     }
 
     /** @param synchrone vrai pour attendre la fin (avant de quitter l'écran) */
     private boolean enregistrer(boolean synchrone) {
         List<Annotation> annotations = lecteur.getAnnotations();
         List<Annotation> supprimees = lecteur.getAnnotationsSupprimees();
-        Long duree = lecteur.getDuree().filter(d -> !d.isUnknown()).map(d -> (long) d.toMillis()).orElse(null);
+        Long duree = lecteur.dureeConnueMs().orElse(null);
         Runnable travail = () -> {
             SauvegardeAnnotations.enregistrer(contexte.base(), contexte.depot(), media, annotations, supprimees, duree);
             contexte.depot().projets().toucherParMedia(media.getId());
@@ -98,7 +102,7 @@ public final class EcranLecteur implements Ecran {
         }
         ButtonType oui = new ButtonType("Enregistrer");
         ButtonType non = new ButtonType("Ne pas enregistrer");
-        Alert alerte = new Alert(Alert.AlertType.CONFIRMATION, "Les annotations de cette vidéo ont été modifiées.",
+        Alert alerte = new Alert(Alert.AlertType.CONFIRMATION, "Les annotations de ce média ont été modifiées.",
                 oui, non, ButtonType.CANCEL);
         alerte.setHeaderText("Enregistrer les modifications ?");
         ButtonType choix = alerte.showAndWait().orElse(ButtonType.CANCEL);

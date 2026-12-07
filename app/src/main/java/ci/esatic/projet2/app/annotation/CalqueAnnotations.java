@@ -44,14 +44,23 @@ public class CalqueAnnotations extends Canvas {
      * @param edition     points de l'annotation sélectionnée tels qu'affichés / modifiés
      */
     public void redessiner(List<Annotation> annotations, long tMs, Annotation selection, List<Point> edition) {
-        double w = getWidth();
-        double h = getHeight();
         GraphicsContext g = getGraphicsContext2D();
-        g.clearRect(0, 0, w, h);
+        g.clearRect(0, 0, getWidth(), getHeight());
+        dessiner(g, getWidth(), getHeight(), annotations, tMs, mode, selection, edition, true);
+    }
+
+    /**
+     * Dessine les annotations dans n'importe quel GraphicsContext (calque principal ou fenêtre de zoom).
+     *
+     * @param w         largeur de l'image en unités du contexte (pixels affichés, ou pixels vidéo pour le zoom)
+     * @param h         hauteur de l'image, dans la même unité
+     * @param poignees  vrai pour afficher les poignées d'édition de l'annotation sélectionnée
+     */
+    public static void dessiner(GraphicsContext g, double w, double h, List<Annotation> annotations, long tMs,
+            ModeInterpolation mode, Annotation selection, List<Point> edition, boolean poignees) {
         if (w <= 0 || h <= 0) {
             return;
         }
-
         for (Annotation a : annotations) {
             if (a == selection) {
                 continue;
@@ -59,12 +68,13 @@ public class CalqueAnnotations extends Canvas {
             Interpolateur.pointsA(a, tMs, mode)
                     .ifPresent(points -> Rendus.pour(a.getType()).dessiner(g, a, points, w, h));
         }
-
         if (selection != null && !edition.isEmpty()) {
             Rendus.pour(selection.getType()).dessiner(g, selection, edition, w, h);
-            boolean surImageCle = selection.getImagesCles().stream()
-                    .anyMatch(ic -> Math.abs(ic.getTempsMs() - tMs) <= TOLERANCE_IMAGE_CLE_MS);
-            dessinerPoignees(g, edition, Color.web(selection.getCouleur()), surImageCle, w, h);
+            if (poignees) {
+                boolean surImageCle = selection.getImagesCles().stream()
+                        .anyMatch(ic -> Math.abs(ic.getTempsMs() - tMs) <= TOLERANCE_IMAGE_CLE_MS);
+                dessinerPoignees(g, edition, Color.web(selection.getCouleur()), surImageCle, w, h);
+            }
         }
     }
 

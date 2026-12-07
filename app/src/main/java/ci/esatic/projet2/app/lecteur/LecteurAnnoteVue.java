@@ -20,6 +20,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
@@ -30,17 +32,20 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 import javafx.scene.paint.Color;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 
 /**
@@ -53,7 +58,7 @@ import javafx.util.Duration;
  *
  * Les poignées pleines indiquent qu'on est exactement sur une image clé.
  */
-public final class LecteurAnnoteVue extends BorderPane {
+public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotations {
 
     private static final double LARGEUR_VIDEO = 800;
     private static final double HAUTEUR_VIDEO = 450;
@@ -86,6 +91,12 @@ public final class LecteurAnnoteVue extends BorderPane {
     private boolean editionNonEnregistree;
     private int poigneeDeplacee = -1;
     private boolean editionActive = true;
+
+    // zoom
+    private static final double LARGEUR_ZOOM = 480;
+    private final ToggleButton boutonZoom = new ToggleButton("Zoom");
+    private final List<FenetreZoom> zooms = new ArrayList<>();
+    private double[] rectangleZoom; // x0, y0, x1, y1 en pixels du calque, pendant la sélection
     private javafx.scene.Node panneauEdition;
 
     public LecteurAnnoteVue() {
@@ -101,8 +112,20 @@ public final class LecteurAnnoteVue extends BorderPane {
 
     // ================================================================ API publique
 
+    @Override
+    public Region vue() {
+        return this;
+    }
+
+    @Override
+    public Optional<Long> dureeConnueMs() {
+        return getDuree().filter(d -> !d.isUnknown()).map(d -> (long) d.toMillis());
+    }
+
     /** Charge une vidéo et ses annotations existantes. */
+    @Override
     public void charger(File fichier, List<Annotation> existantes) {
+        fermerZooms();
         if (lecteur != null) {
             lecteur.dispose();
         }
@@ -129,21 +152,25 @@ public final class LecteurAnnoteVue extends BorderPane {
         lecteur.setOnError(() -> afficherEtat("Erreur de lecture : " + lecteur.getError().getMessage()));
     }
 
+    @Override
     public List<Annotation> getAnnotations() {
         return List.copyOf(annotations);
     }
 
     /** Annotations déjà enregistrées en base que l'utilisateur a supprimées depuis le dernier enregistrement. */
+    @Override
     public List<Annotation> getAnnotationsSupprimees() {
         return List.copyOf(supprimees);
     }
 
     /** Vrai s'il y a des changements non enregistrés en base. */
+    @Override
     public BooleanProperty modifieProperty() {
         return modifie;
     }
 
     /** À appeler après un enregistrement réussi. */
+    @Override
     public void marquerEnregistre() {
         supprimees.clear();
         modifie.set(false);
@@ -154,6 +181,7 @@ public final class LecteurAnnoteVue extends BorderPane {
      * Active ou non les outils d'édition. Désactivé (mode apprenant) : les annotations sont
      * seulement affichées pendant la lecture, sans panneau ni poignées.
      */
+    @Override
     public void setEditionActive(boolean active) {
         this.editionActive = active;
         setRight(active ? panneauEdition : null);
@@ -168,7 +196,9 @@ public final class LecteurAnnoteVue extends BorderPane {
         return lecteur == null ? Optional.empty() : Optional.ofNullable(lecteur.getMedia().getDuration());
     }
 
+    @Override
     public void fermer() {
+        fermerZooms();
         if (lecteur != null) {
             lecteur.dispose();
         }
@@ -221,7 +251,13 @@ public final class LecteurAnnoteVue extends BorderPane {
         HBox.setHgrow(barreTemps, Priority.ALWAYS);
         labelTemps.setMinWidth(80);
 
-        HBox ligne = new HBox(8, boutonLecture, imagePrec, imageSuiv, new Label("Vitesse"), vitesse, barreTemps, labelTemps);
+        boutonZoom.setOnAction(e -> {
+            if (boutonZoom.isSelected()) {
+                afficherEtat("Zoom : trace un rectangle sur la vidéo. Tu peux ouvrir plusieurs zooms.");
+            }
+        });
+        HBox ligne = new HBox(8, boutonLecture, imagePrec, imageSuiv, new Label("Vitesse"), vitesse, boutonZoom,
+                barreTemps, labelTemps);
         ligne.setAlignment(Pos.CENTER_LEFT);
         labelEtat.setStyle("-fx-text-fill: #666666;");
         VBox bas = new VBox(6, frise, ligne, labelEtat);
@@ -378,6 +414,10 @@ public final class LecteurAnnoteVue extends BorderPane {
                     edition.addAll(Interpolateur.pointsA(selection.getImagesCles(), t, calque.getMode()));
                 }
                 calque.redessiner(annotations, t, selection, edition);
+                dessinerRectangleZoom();
+                for (FenetreZoom z : zooms) {
+                    z.redessiner(t);
+                }
                 if (!deplacementBarre) {
                     barreTemps.setValue(t);
                 }
@@ -391,6 +431,11 @@ public final class LecteurAnnoteVue extends BorderPane {
 
     private void brancherSouris() {
         calque.setOnMousePressed(e -> {
+            if (boutonZoom.isSelected() && lecteur != null) {
+                rectangleZoom = new double[] {e.getX(), e.getY(), e.getX(), e.getY()};
+                aRedessiner = true;
+                return;
+            }
             if (!editionActive || selection == null || lecteur == null || e.getButton() != MouseButton.PRIMARY) {
                 return;
             }
@@ -411,12 +456,26 @@ public final class LecteurAnnoteVue extends BorderPane {
             modificationEnCours();
         });
         calque.setOnMouseDragged(e -> {
+            if (rectangleZoom != null) {
+                rectangleZoom[2] = Math.max(0, Math.min(calque.getWidth(), e.getX()));
+                rectangleZoom[3] = Math.max(0, Math.min(calque.getHeight(), e.getY()));
+                aRedessiner = true;
+                return;
+            }
             if (poigneeDeplacee >= 0 && poigneeDeplacee < edition.size()) {
                 edition.set(poigneeDeplacee, calque.versRelatif(e.getX(), e.getY()));
                 modificationEnCours();
             }
         });
-        calque.setOnMouseReleased(e -> poigneeDeplacee = -1);
+        calque.setOnMouseReleased(e -> {
+            poigneeDeplacee = -1;
+            if (rectangleZoom != null) {
+                ouvrirZoom(rectangleZoom);
+                rectangleZoom = null;
+                boutonZoom.setSelected(false);
+                aRedessiner = true;
+            }
+        });
     }
 
     private void modificationEnCours() {
@@ -520,6 +579,83 @@ public final class LecteurAnnoteVue extends BorderPane {
         modifie.set(true);
         aRedessiner = true;
         liste.refresh();
+    }
+
+    // ================================================================ zoom
+
+    private void dessinerRectangleZoom() {
+        if (rectangleZoom == null) {
+            return;
+        }
+        GraphicsContext g = calque.getGraphicsContext2D();
+        double x = Math.min(rectangleZoom[0], rectangleZoom[2]);
+        double y = Math.min(rectangleZoom[1], rectangleZoom[3]);
+        g.setStroke(Color.WHITE);
+        g.setLineWidth(1.5);
+        g.setLineDashes(6, 4);
+        g.strokeRect(x, y, Math.abs(rectangleZoom[2] - rectangleZoom[0]), Math.abs(rectangleZoom[3] - rectangleZoom[1]));
+        g.setLineDashes((double[]) null);
+    }
+
+    /** Ouvre une fenêtre qui affiche la zone choisie, branchée sur le MÊME lecteur (donc synchronisée). */
+    private void ouvrirZoom(double[] r) {
+        double largeur = Math.abs(r[2] - r[0]);
+        double hauteur = Math.abs(r[3] - r[1]);
+        if (largeur < 12 || hauteur < 12 || lecteur == null) {
+            return;
+        }
+        javafx.scene.media.Media media = lecteur.getMedia();
+        double echelle = media.getWidth() / calque.getWidth(); // pixels vidéo par pixel affiché
+        Rectangle2D zone = new Rectangle2D(Math.min(r[0], r[2]) * echelle, Math.min(r[1], r[3]) * echelle,
+                largeur * echelle, hauteur * echelle);
+        FenetreZoom z = new FenetreZoom(zone, zooms.size() + 1);
+        zooms.add(z);
+        aRedessiner = true;
+    }
+
+    private void fermerZooms() {
+        new ArrayList<>(zooms).forEach(z -> z.fenetre.close());
+        zooms.clear();
+    }
+
+    /** Fenêtre de zoom : la vidéo recadrée et ses annotations, à la même échelle. */
+    private final class FenetreZoom {
+
+        private final Stage fenetre = new Stage();
+        private final Canvas dessin;
+        private final Rectangle2D zone;
+
+        FenetreZoom(Rectangle2D zone, int numero) {
+            this.zone = zone;
+            MediaView vueZoom = new MediaView(lecteur);
+            vueZoom.setViewport(zone);
+            vueZoom.setPreserveRatio(true);
+            vueZoom.setFitWidth(LARGEUR_ZOOM);
+            double hauteur = LARGEUR_ZOOM * zone.getHeight() / zone.getWidth();
+            dessin = new Canvas(LARGEUR_ZOOM, hauteur);
+            StackPane racine = new StackPane(vueZoom, dessin);
+            racine.setStyle("-fx-background-color: black;");
+            fenetre.setTitle("Zoom " + numero);
+            fenetre.setScene(new Scene(racine));
+            if (getScene() != null) {
+                fenetre.initOwner(getScene().getWindow());
+            }
+            fenetre.setOnHidden(e -> zooms.remove(this));
+            fenetre.show();
+        }
+
+        /** Les annotations sont dessinées en pixels vidéo, puis recadrées comme l'image. */
+        void redessiner(long t) {
+            javafx.scene.media.Media media = lecteur.getMedia();
+            GraphicsContext g = dessin.getGraphicsContext2D();
+            g.clearRect(0, 0, dessin.getWidth(), dessin.getHeight());
+            g.save();
+            g.scale(dessin.getWidth() / zone.getWidth(), dessin.getHeight() / zone.getHeight());
+            g.translate(-zone.getMinX(), -zone.getMinY());
+            CalqueAnnotations.dessiner(g, media.getWidth(), media.getHeight(), annotations, t, calque.getMode(),
+                    editionActive ? selection : null, edition, false);
+            g.restore();
+        }
     }
 
     // ================================================================ frise et utilitaires
