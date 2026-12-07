@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ci.esatic.projet2</groupId>
+        <artifactId>projet2-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>iot-service</artifactId>
+    <name>Projet 2 - Microservice IoT (processus separe)</name>
+
+    <!-- Processus independant de l'application.
+         Javalin (REST + WebSocket) et SQLite seront ajoutes a l'etape 10. -->
+    <build>
+        <plugins>
+            <!-- Lancement : mvn -pl iot-service exec:java -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>ci.esatic.projet2.iotservice.IotServiceMain</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

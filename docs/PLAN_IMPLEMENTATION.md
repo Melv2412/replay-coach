@@ -1,0 +1,130 @@
+# Plan d'implémentation : Projet n°2, Générateur d'applications d'entraînement sportif
+
+| | |
+|---|---|
+| **Binôme** | M'BO Melvin et Déric |
+| **Version** | 0.1 |
+| **Date** | 07/12/2026 |
+| **Documents associés** | `PRD.md`, `CAHIER_DES_CHARGES.md` |
+
+Chaque étape se termine par un critère précis (✅). On ne passe à la suivante que lorsque ce critère est atteint.
+
+**Principe directeur :** l'application principale doit **toujours** fonctionner sans le service IoT. Les deux pistes avancent en parallèle et ne se rejoignent qu'à l'étape 11.
+
+---
+
+## Vue d'ensemble
+
+| Étape | Contenu | Responsable | Statut |
+|---|---|---|---|
+| 0 | Cadrage (date de rendu, format de la présentation) | Les deux | ☐ |
+| 1 | Socle du projet (Maven multi-modules) | Les deux | ☑ |
+| 2 | Prototypes à risque (zoom synchronisé, capteur → PC) | Déric / Melvin | ☐ |
+| 3 | Modèle et persistance | Déric | ☐ |
+| 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ☐ |
+| 5 | Zoom et vitesses de lecture | Déric | ☐ |
+| 6 | Marqueurs | Déric | ☐ |
+| 7 | Moteur d'annotations (logique) | Melvin | ☐ |
+| 8 | Annotations dans l'interface | Melvin | ☐ |
+| 9 | Firmware ESP32 | Melvin | ☐ |
+| 10 | Microservice `iot-service` | Melvin | ☐ |
+| 11 | `iot-client` et intégration dans l'application | Melvin | ☐ |
+| 12 | Intégration et tests | Les deux | ☐ |
+| 13 | Démo et rendu | Les deux | ☐ |
+| 14 | Bonus : détection de pose par IA | Les deux | ☐ |
+
+---
+
+## Étape 0 : Cadrage
+- Récupérer la date de rendu et le format de la présentation (durée, slides, démo en direct).
+- Présenter au prof la justification JavaFX / JMF (`CAHIER_DES_CHARGES.md` §6.3).
+- ✅ **Terminé quand :** les dates sont reportées dans les jalons du PRD.
+
+## Étape 1 : Socle du projet
+- Projet Maven **multi-modules** : `core`, `persistence`, `iot-client`, `app`, `iot-service`, plus le dossier `firmware/` (hors Maven).
+- Java 21, JavaFX 21, JUnit 5 configurés dans le POM parent.
+- Une fenêtre JavaFX de démarrage dans `app`, et un service IoT vide qui se lance seul.
+- `.gitignore`, `README.md`.
+- ✅ **Terminé quand :** `mvn clean install` passe et `mvn -pl app javafx:run` ouvre la fenêtre.
+
+## Étape 2 : Prototypes à risque (avant tout le reste)
+- **Prototype A (Déric) :** une vidéo MP4 dans deux `MediaView`, dont une zoomée avec `setViewport`, branchées sur **un seul** `MediaPlayer`. Si la synchronisation n'est pas bonne : plan B, un lecteur par fenêtre, recalé régulièrement sur le lecteur principal.
+- **Prototype B (Melvin) :** l'ESP32 lit le MPU6050 et envoie des paquets UDP. Un petit programme Java les affiche dans la console.
+- ✅ **Terminé quand :** les deux risques majeurs sont levés, ou leur plan B est choisi.
+
+---
+
+## Piste Déric : le cœur de l'application (sans IoT)
+
+### Étape 3 : Modèle et persistance
+- `core` : classes `Projet`, `Section`, `Media`, `Annotation` (interface), `ImageCle`, `Marqueur`.
+- `persistence` : SQLite + JDBC, DAO, création automatique des tables, export et import JSON (Jackson).
+- ✅ **Terminé quand :** les tests JUnit (créer, relire, modifier, supprimer un projet) passent.
+
+### Étape 4 : Étape de base du sujet
+- Écran **Accueil** : liste des projets, création, ouverture.
+- Écran **Éditeur** : sections, glisser-déposer des médias, texte HTML (`WebView`), images, sons.
+- **Lecteur vidéo** : lecture, pause, barre de progression, image par image.
+- **Mode apprenant.**
+- ✅ **Terminé quand :** on crée un module complet et on le relit après redémarrage.
+
+### Étape 5 : Zoom et lecture
+- Zoom par sélection d'un rectangle, avec une fenêtre synchronisée.
+- Plusieurs zooms ouverts en même temps.
+- Vitesses de lecture ×0,25, ×0,5, ×1, ×2.
+- ✅ **Terminé quand :** les zooms restent synchronisés en lecture, en pause, en déplacement et au ralenti.
+
+### Étape 6 : Marqueurs
+- Créer (avec un libellé), supprimer, aller au suivant ou au précédent, liste cliquable.
+- Sauvegarde en base et export JSON.
+- ✅ **Terminé quand :** les marqueurs sont retrouvés après un redémarrage.
+
+---
+
+## Piste Melvin : annotations + service IoT
+
+### Étape 7 : Moteur d'annotations (dans `core`, sans interface)
+- Interface `Annotation`, splines Catmull-Rom, interpolation entre images clés.
+- Calcul séparé du dessin, pour pouvoir tester sans JavaFX.
+- ✅ **Terminé quand :** les tests JUnit des calculs (spline, interpolation) passent.
+
+### Étape 8 : Annotations dans l'interface
+- Calque `Canvas` posé sur la vidéo : outils point et courbe, couleur, épaisseur.
+- Placement sur les images clés, rendu interpolé pendant la lecture.
+- Anti-aliasing activable.
+- ✅ **Terminé quand :** une courbe posée sur 3 images clés suit le geste pendant la lecture.
+
+### Étape 9 : Firmware ESP32
+- Mesures à 100 Hz, envoi UDP (messages `M;`, `B;`, `F;`, `S;`).
+- Flash de la LED, bouton, point d'accès Wi-Fi en secours.
+- ✅ **Terminé quand :** les paquets arrivent sur le PC à la bonne fréquence.
+
+### Étape 10 : Microservice `iot-service`
+- Processus séparé, avec sa propre base SQLite.
+- Thread récepteur UDP, filtrage (moyenne glissante), sessions.
+- API : `GET /health`, `POST /sessions/start`, `POST /sessions/{id}/stop`, `GET /sessions`, `GET /sessions/{id}/mesures`, `POST /sessions/{id}/replay`, WebSocket `/live`.
+- Mode secours : rejouer une session enregistrée.
+- ✅ **Terminé quand :** toute l'API se teste **sans l'application** (Postman ou `curl`).
+
+### Étape 11 : `iot-client` et intégration
+- Au démarrage, l'application appelle `/health`. Sans réponse : panneau capteur masqué, aucune erreur.
+- Panneau capteur : état, courbes en direct, démarrer et arrêter une session, associer une session à une vidéo.
+- Courbe sous la vidéo avec curseur synchronisé, **recalage par le flash**.
+- Bouton physique : création de marqueur (relié à l'étape 6).
+- ✅ **Terminé quand :** le pic de rotation tombe sur l'image du lâcher, **et** l'application fonctionne normalement quand le service est arrêté.
+
+---
+
+## Étape 12 : Intégration et tests
+- Fusion des deux pistes, passage de toute la liste de recette (`CAHIER_DES_CHARGES.md` §15).
+- Tests de panne : capteur débranché, service tué en pleine lecture, fichier média supprimé.
+- ✅ **Terminé quand :** toutes les cases de la recette sont cochées.
+
+## Étape 13 : Démo et rendu
+- Tourner les vidéos du module « Tir en suspension », les annoter, enregistrer une session capteur de secours.
+- Manuel d'utilisation court, slides.
+- **Deux répétitions complètes**, dont une **sans le service IoT** pour montrer l'indépendance des modules.
+- ✅ **Terminé quand :** la démo passe deux fois de suite sans accroc.
+
+## Étape 14 (bonus) : Détection de pose par IA
+Seulement si tout le reste est terminé (voir `PRD.md` §10).

@@ -1,0 +1,29 @@
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+
+# Bases locales
+*.db
+*.sqlite
+
+# Systeme
+.DS_Store
+Thumbs.db
+
+# Medias lourds de la demo
+demo/**/*.mp4
+
+# Workspace Eclipse (ne pas versionner)
+.metadata/
+.recommenders/
+RemoteSystemsTempFiles/
