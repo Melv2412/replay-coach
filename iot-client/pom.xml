@@ -12,11 +12,19 @@
     <artifactId>iot-client</artifactId>
     <name>Projet 2 - Client du service IoT (optionnel)</name>
 
-    <!-- Utilise java.net.http.HttpClient du JDK : aucune dependance externe -->
+    <!-- HTTP et flux SSE : java.net.http.HttpClient du JDK. JSON : Jackson. -->
     <dependencies>
         <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
+        <!-- Tests uniquement : on lance un vrai service IoT pour tester le client de bout en bout. -->
+        <dependency>
             <groupId>ci.esatic.projet2</groupId>
-            <artifactId>core</artifactId>
+            <artifactId>iot-service</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

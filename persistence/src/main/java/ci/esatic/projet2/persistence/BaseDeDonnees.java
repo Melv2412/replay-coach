@@ -33,12 +33,40 @@ public final class BaseDeDonnees implements AutoCloseable {
     private BaseDeDonnees(String url) {
         try {
             this.connexion = DriverManager.getConnection(url);
+        } catch (SQLException e) {
+            throw new PersistenceException("Impossible d'ouvrir la base " + url, e);
+        }
+        try {
             try (Statement st = connexion.createStatement()) {
                 st.execute("PRAGMA foreign_keys = ON");
             }
             creerSchema();
         } catch (SQLException e) {
-            throw new PersistenceException("Impossible d'ouvrir la base " + url, e);
+            // Fichier abîmé ou qui n'est pas une base SQLite : on relâche le fichier
+            // (sous Windows, il resterait verrouillé et ne pourrait pas être renommé).
+            try {
+                connexion.close();
+            } catch (SQLException ignoree) {
+                // rien de plus à faire
+            }
+            throw new PersistenceException("La base " + url.replace("jdbc:sqlite:", "")
+                    + " est illisible (" + e.getMessage() + ")", e);
+        }
+    }
+
+    /**
+     * Met de côté une base illisible en la renommant (elle n'est jamais supprimée), pour pouvoir
+     * repartir d'une base vide. Renvoie le nouveau nom du fichier.
+     */
+    public static Path mettreDeCote(Path fichier) {
+        String horodatage = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        String nom = fichier.getFileName().toString().replaceFirst("\\.db$", "");
+        Path cible = fichier.resolveSibling(nom + "-illisible-" + horodatage + ".db");
+        try {
+            return Files.move(fichier, cible);
+        } catch (IOException e) {
+            throw new PersistenceException("Impossible de renommer " + fichier + " : " + e.getMessage(), e);
         }
     }
 

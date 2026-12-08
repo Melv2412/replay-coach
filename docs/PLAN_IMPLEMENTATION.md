@@ -21,14 +21,14 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 1 | Socle du projet (Maven multi-modules) | Les deux | ☑ |
 | 2 | Prototypes à risque (zoom synchronisé, capteur → PC) | Déric / Melvin | ☑ |
 | 3 | Modèle et persistance | Déric | ☑ |
-| 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ◐ code écrit, à valider |
-| 5 | Zoom et vitesses de lecture | Déric | ◐ code écrit, à valider |
-| 6 | Marqueurs | Déric | ◐ code écrit, à valider |
+| 4 | Étape de base du sujet (éditeur, médias, lecteur) | Déric | ☑ |
+| 5 | Zoom et vitesses de lecture | Déric | ☑ |
+| 6 | Marqueurs | Déric | ☑ |
 | 7 | Moteur d'annotations (logique) | Melvin | ☑ |
-| 8 | Annotations dans l'interface | Melvin | ◐ code écrit, à valider |
-| 9 | Firmware ESP32 | Melvin | ☐ |
-| 10 | Microservice `iot-service` | Melvin | ☐ |
-| 11 | `iot-client` et intégration dans l'application | Melvin | ☐ |
+| 8 | Annotations dans l'interface | Melvin | ☑ |
+| 9 | Firmware ESP32 | Melvin | ◐ code écrit, à tester sur la carte |
+| 10 | Microservice `iot-service` | Melvin | ◐ testé avec le simulateur, à tester avec l'ESP32 |
+| 11 | `iot-client` et intégration dans l'application | Melvin | ◐ code écrit, à valider à l'écran |
 | 12 | Intégration et tests | Les deux | ☐ |
 | 13 | Démo et rendu | Les deux | ☐ |
 | 14 | Bonus : détection de pose par IA | Les deux | ☐ |
@@ -112,13 +112,15 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Mesures à 100 Hz, envoi UDP (messages `M;`, `B;`, `F;`, `S;`).
 - Flash de la LED, bouton, point d'accès Wi-Fi en secours.
 - ✅ **Terminé quand :** les paquets arrivent sur le PC à la bonne fréquence.
+- **Fait :** point d'accès Wi-Fi de secours (« Projet2-Capteur »), diffusion sur le réseau local, appui long = flash. Compilé avec g++ contre des imitations des bibliothèques Arduino (syntaxe OK). Reste : Arduino IDE + carte réelle.
 
 ### Étape 10 : Microservice `iot-service`
 - Processus séparé, avec sa propre base SQLite.
 - Thread récepteur UDP, filtrage (moyenne glissante), sessions.
-- API : `GET /health`, `POST /sessions/start`, `POST /sessions/{id}/stop`, `GET /sessions`, `GET /sessions/{id}/mesures`, `POST /sessions/{id}/replay`, WebSocket `/live`.
+- API : `GET /health`, `POST /sessions/start`, `POST /sessions/{id}/stop`, `GET /sessions`, `GET /sessions/{id}`, `GET /sessions/{id}/mesures`, `POST /sessions/{id}/replay`, flux SSE `GET /live`.
 - Mode secours : rejouer une session enregistrée.
 - ✅ **Terminé quand :** toute l'API se teste **sans l'application** (Postman ou `curl`).
+- **Résultat (07/12/2026) :** serveur HTTP du JDK + flux SSE (pas de dépendance), filtre moyenne glissante (5 mesures), écriture en base par lots dans un thread dédié, rejeu à vitesse réelle. Tests de bout en bout (vrais paquets UDP, vraies requêtes HTTP, flux SSE) au vert ; essai réel avec le simulateur : 100 mesures/s.
 
 ### Étape 11 : `iot-client` et intégration
 - Au démarrage, l'application appelle `/health`. Sans réponse : panneau capteur masqué, aucune erreur.
@@ -126,6 +128,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Courbe sous la vidéo avec curseur synchronisé, **recalage par le flash**.
 - Bouton physique : création de marqueur (relié à l'étape 6).
 - ✅ **Terminé quand :** le pic de rotation tombe sur l'image du lâcher, **et** l'application fonctionne normalement quand le service est arrêté.
+- **Fichiers :** `iot-client/` (`ClientIot`, testé contre un vrai service), `core/.../calcul/Recalage`, `core/.../modele/LienCapteur`, `persistence/.../dao/LienCapteurDao`, `app/.../capteur/` (`GraphiqueCapteur` synchronisé, `PanneauCapteur` : enregistrer, direct, associer, recaler, boutons → marqueurs, rejouer). Courbes aussi affichées en mode apprenant.
 
 ---
 

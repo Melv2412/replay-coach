@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.List;
 
 import ci.esatic.projet2.app.AppContexte;
+import ci.esatic.projet2.app.capteur.PanneauCapteur;
 import ci.esatic.projet2.app.lecteur.AnnotateurImageVue;
 import ci.esatic.projet2.app.lecteur.EditeurAnnotations;
 import ci.esatic.projet2.app.lecteur.LecteurAnnoteVue;
@@ -19,6 +20,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -37,6 +39,7 @@ public final class EcranLecteur implements Ecran {
     private final BorderPane racine = new BorderPane();
     private final EditeurAnnotations lecteur;
     private final Label etat = new Label();
+    private PanneauCapteur panneauCapteur;
 
     public EcranLecteur(AppContexte contexte, Navigateur navigateur, Media media) {
         this.contexte = contexte;
@@ -51,6 +54,15 @@ public final class EcranLecteur implements Ecran {
                     lecteur.charger(new File(media.getChemin()), contenu.annotations());
                     lecteur.chargerMarqueurs(contenu.marqueurs());
                 });
+        // Panneau capteur : seulement pour une vidéo, et seulement si le service IoT répond.
+        if (lecteur instanceof LecteurAnnoteVue video) {
+            contexte.taches().lancer(() -> contexte.iot().sante().isPresent(), present -> {
+                if (present && racine.getScene() != null) {
+                    panneauCapteur = new PanneauCapteur(contexte.iot(), contexte, media, video);
+                    video.ajouterSousLaVideo(panneauCapteur);
+                }
+            });
+        }
     }
 
     @Override
@@ -76,7 +88,10 @@ public final class EcranLecteur implements Ecran {
         HBox haut = new HBox(retour, titre, espace, etat, enregistrer);
         haut.getStyleClass().add("barre-haut");
         racine.setTop(haut);
-        racine.setCenter(lecteur.vue());
+        ScrollPane defilement = new ScrollPane(lecteur.vue());
+        defilement.setFitToWidth(true);
+        defilement.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+        racine.setCenter(defilement);
     }
 
     /** @param synchrone vrai pour attendre la fin (avant de quitter l'écran) */
@@ -127,6 +142,9 @@ public final class EcranLecteur implements Ecran {
 
     @Override
     public void fermer() {
+        if (panneauCapteur != null) {
+            panneauCapteur.fermer();
+        }
         lecteur.fermer();
     }
 }

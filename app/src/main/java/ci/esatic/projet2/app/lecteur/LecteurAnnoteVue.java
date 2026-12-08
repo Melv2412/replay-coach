@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.LongConsumer;
 
 import ci.esatic.projet2.app.annotation.CalqueAnnotations;
 import ci.esatic.projet2.core.calcul.Interpolateur;
@@ -97,6 +98,8 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
     private boolean editionNonEnregistree;
     private int poigneeDeplacee = -1;
     private boolean editionActive = true;
+    private VBox zoneBas;
+    private LongConsumer ecouteurTemps;
 
     // marqueurs
     private static final long TOLERANCE_MARQUEUR_MS = 40;
@@ -230,6 +233,33 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         aRedessiner = true;
     }
 
+    /** Ajoute un composant juste sous la vidéo (par exemple les courbes du capteur). */
+    public void ajouterSousLaVideo(javafx.scene.Node composant) {
+        zoneBas.getChildren().add(0, composant);
+    }
+
+    /** Appelé à chaque image affichée avec l'instant de la vidéo (pour synchroniser d'autres composants). */
+    public void setEcouteurTemps(LongConsumer ecouteur) {
+        this.ecouteurTemps = ecouteur;
+        aRedessiner = true;
+    }
+
+    /** Instant affiché, en ms. */
+    public long tempsActuelMs() {
+        return tempsCourant();
+    }
+
+    /** Ajoute des marqueurs (par exemple les appuis sur le bouton du capteur) ; à enregistrer ensuite. */
+    public void ajouterMarqueurs(List<Marqueur> nouveaux) {
+        if (nouveaux.isEmpty()) {
+            return;
+        }
+        marqueurs.addAll(nouveaux);
+        marqueurs.sort((a, b) -> Long.compare(a.getTempsMs(), b.getTempsMs()));
+        majMenuMarqueurs();
+        changement();
+    }
+
     public Optional<Duration> getDuree() {
         return lecteur == null ? Optional.empty() : Optional.ofNullable(lecteur.getMedia().getDuration());
     }
@@ -313,6 +343,7 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
 
         labelEtat.setStyle("-fx-text-fill: #666666;");
         VBox bas = new VBox(6, frise, ligne, ligneMarqueurs, labelEtat);
+        zoneBas = bas;
         bas.setPadding(new Insets(8, 0, 0, 0));
         setBottom(bas);
     }
@@ -484,6 +515,9 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
                 }
                 labelTemps.setText(formater(t));
                 dessinerFrise(t);
+                if (ecouteurTemps != null) {
+                    ecouteurTemps.accept(t);
+                }
             }
         }.start();
     }

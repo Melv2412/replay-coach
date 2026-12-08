@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import ci.esatic.projet2.core.modele.Annotation;
 import ci.esatic.projet2.core.modele.ImageCle;
+import ci.esatic.projet2.core.modele.LienCapteur;
 import ci.esatic.projet2.core.modele.Marqueur;
 import ci.esatic.projet2.core.modele.Media;
 import ci.esatic.projet2.core.modele.Point;
@@ -164,6 +165,20 @@ class ProjetDepotTest {
         depot.projets().toucherParMedia(p.getSections().get(0).getMedias().get(0).getId());
         var apres = depot.projets().trouverParId(p.getId()).orElseThrow().getModifieLe();
         assertTrue(apres.isAfter(avant));
+    }
+
+    @Test
+    void lienCapteurCreeRemplaceEtSupprimeAvecLaVideo() {
+        Projet p = depot.enregistrerNouveau(exemple());
+        long mediaId = p.getSections().get(0).getMedias().get(0).getId();
+        assertTrue(depot.liensCapteur().trouver(mediaId).isEmpty());
+
+        depot.liensCapteur().enregistrer(new LienCapteur(mediaId, 7, -12_700));
+        depot.liensCapteur().enregistrer(new LienCapteur(mediaId, 7, -12_650)); // remplace
+        assertEquals(-12_650, depot.liensCapteur().trouver(mediaId).orElseThrow().decalageMs());
+
+        depot.supprimerProjet(p.getId()); // cascade : le lien disparaît avec la vidéo
+        assertTrue(depot.liensCapteur().trouver(mediaId).isEmpty());
     }
 
     @Test

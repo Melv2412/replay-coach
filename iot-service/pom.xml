@@ -12,8 +12,19 @@
     <artifactId>iot-service</artifactId>
     <name>Projet 2 - Microservice IoT (processus separe)</name>
 
-    <!-- Processus independant de l'application.
-         Javalin (REST + WebSocket) et SQLite seront ajoutes a l'etape 10. -->
+    <!-- Processus independant de l'application : il ne depend d'aucun autre module du projet.
+         Serveur HTTP : com.sun.net.httpserver (inclus dans le JDK). Flux en direct : Server-Sent Events. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+    </dependencies>
+
     <build>
         <plugins>
             <!-- Lancement : mvn -pl iot-service exec:java -->

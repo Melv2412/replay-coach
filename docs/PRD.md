@@ -153,8 +153,8 @@ Entre parenthèses : ce que demande le sujet d'origine. Nous respectons chaque e
 | IoT, matériel | ESP32 + MPU6050, bouton poussoir, LED *(ajout : absent du sujet)* |
 | IoT, firmware | C++ (Arduino IDE ou PlatformIO) *(ajout : absent du sujet)* |
 | IoT, communication capteur → service | UDP sur le Wi-Fi local, reçu par `DatagramSocket` *(ajout : absent du sujet)* |
-| Service IoT, serveur | Javalin (REST + WebSocket), processus séparé *(ajout : absent du sujet)* |
-| Service IoT, client côté application | `java.net.http.HttpClient` du JDK (REST + WebSocket) *(ajout : absent du sujet)* |
+| Service IoT, serveur | `com.sun.net.httpserver` du JDK (REST + flux SSE), processus séparé, base SQLite propre *(ajout : absent du sujet)* |
+| Service IoT, client côté application | `java.net.http.HttpClient` du JDK (REST + flux SSE) *(ajout : absent du sujet)* |
 
 Le détail est dans `CAHIER_DES_CHARGES.md`.
 

@@ -13,6 +13,12 @@
  *   Bouton      GPIO4 <-> GND (résistance de pull-up interne)
  *   LED         GPIO2 (LED intégrée sur beaucoup de cartes) ou LED + 220 ohms
  *
+ * Wi-Fi :
+ *   1. connexion au réseau de secrets.h (le PC doit être sur le même réseau) ;
+ *   2. si elle échoue en 15 s : l'ESP32 crée son PROPRE réseau « Projet2-Capteur »
+ *      (mot de passe dans secrets.h) ; il suffit d'y connecter le PC. Utile en salle de démo.
+ *   Les messages sont diffusés à tout le réseau local (broadcast) : pas besoin de l'IP du PC.
+ *
  * Bibliothèques (Arduino IDE > Gestionnaire de bibliothèques) :
  *   "Adafruit MPU6050" (+ ses dépendances Adafruit Unified Sensor, Adafruit BusIO)
  * Carte : "ESP32 Dev Module" (paquet esp32 d'Espressif).
@@ -35,8 +41,11 @@ const int PIN_BOUTON = 4;
 const int PIN_LED    = 2;
 const float RAD_VERS_DEG = 57.29578f;
 
-// Diffusion sur tout le réseau local : pas besoin de connaître l'IP du PC.
-const IPAddress DESTINATION(255, 255, 255, 255);
+const uint32_t DELAI_WIFI_MS = 15000;
+
+// Adresse de diffusion du réseau local (calculée après la connexion).
+IPAddress destination(255, 255, 255, 255);
+bool modePointAcces = false;
 
 Adafruit_MPU6050 mpu;
 WiFiUDP udp;
@@ -50,7 +59,7 @@ uint32_t finFlash = 0;
 
 // ---------------------------------------------------------------- envoi
 void envoyer(const char* ligne) {
-  udp.beginPacket(DESTINATION, PORT_UDP);
+  udp.beginPacket(destination, PORT_UDP);
   udp.print(ligne);
   udp.endPacket();
 }
@@ -61,6 +70,50 @@ void flash() {
   char ligne[32];
   snprintf(ligne, sizeof(ligne), "F;%lu", (unsigned long) millis());
   envoyer(ligne);
+}
+
+// ---------------------------------------------------------------- Wi-Fi
+/** Adresse de diffusion = adresse IP avec tous les bits « hôte » à 1 (ex. 192.168.1.255). */
+IPAddress diffusion(IPAddress ip, IPAddress masque) {
+  IPAddress d;
+  for (int i = 0; i < 4; i++) {
+    d[i] = ip[i] | (uint8_t)~masque[i];
+  }
+  return d;
+}
+
+void connecterWifi() {
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.print("Connexion à ");
+  Serial.print(WIFI_SSID);
+  uint32_t debut = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - debut < DELAI_WIFI_MS) {
+    delay(250);
+    Serial.print(".");
+    digitalWrite(PIN_LED, !digitalRead(PIN_LED)); // clignotement lent = connexion en cours
+  }
+  digitalWrite(PIN_LED, LOW);
+
+  if (WiFi.status() == WL_CONNECTED) {
+    destination = diffusion(WiFi.localIP(), WiFi.subnetMask());
+    Serial.print("\nConnecté, IP : ");
+    Serial.println(WiFi.localIP());
+  } else {
+    // Secours : l'ESP32 devient lui-même un point d'accès (adresse 192.168.4.1).
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP(AP_SSID, AP_PASSWORD);
+    modePointAcces = true;
+    destination = IPAddress(192, 168, 4, 255);
+    Serial.print("\nWi-Fi introuvable : point d'accès « ");
+    Serial.print(AP_SSID);
+    Serial.println(" » créé. Connecte le PC à ce réseau.");
+  }
+  Serial.print("Envoi UDP vers ");
+  Serial.print(destination);
+  Serial.print(":");
+  Serial.println(PORT_UDP);
 }
 
 // ---------------------------------------------------------------- setup
@@ -81,15 +134,7 @@ void setup() {
   mpu.setGyroRange(MPU6050_RANGE_1000_DEG);
   mpu.setFilterBandwidth(MPU6050_BAND_44_HZ);
 
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.print("Connexion Wi-Fi");
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(250);
-    Serial.print(".");
-  }
-  Serial.print("\nConnecté, IP : ");
-  Serial.println(WiFi.localIP());
+  connecterWifi();
 
   udp.begin(PORT_UDP);
   flash();                       // flash de recalage au démarrage
@@ -139,7 +184,8 @@ void loop() {
   if ((int32_t)(maintenant - prochainEtat) >= 0) {
     prochainEtat = maintenant + PERIODE_ETAT;
     char ligne[32];
-    snprintf(ligne, sizeof(ligne), "S;%d;-1", (int) WiFi.RSSI());
+    // En point d'accès, il n'y a pas de RSSI à mesurer : on envoie 0.
+    snprintf(ligne, sizeof(ligne), "S;%d;-1", modePointAcces ? 0 : (int) WiFi.RSSI());
     envoyer(ligne);
   }
 }

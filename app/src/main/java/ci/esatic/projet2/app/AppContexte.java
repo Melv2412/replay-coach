@@ -2,6 +2,7 @@ package ci.esatic.projet2.app;
 
 import java.nio.file.Path;
 
+import ci.esatic.projet2.iotclient.ClientIot;
 import ci.esatic.projet2.persistence.BaseDeDonnees;
 import ci.esatic.projet2.persistence.ProjetDepot;
 import ci.esatic.projet2.persistence.json.ImportExportJson;
@@ -16,6 +17,7 @@ public final class AppContexte implements AutoCloseable {
     private final ProjetDepot depot;
     private final ImportExportJson json = new ImportExportJson();
     private final Taches taches = new Taches(AppContexte::afficherErreur);
+    private final ClientIot iot = ClientIot.parDefaut();
 
     public AppContexte() {
         this.base = BaseDeDonnees.ouvrir(FICHIER_BASE);
@@ -26,6 +28,8 @@ public final class AppContexte implements AutoCloseable {
     public ProjetDepot depot() { return depot; }
     public ImportExportJson json() { return json; }
     public Taches taches() { return taches; }
+    /** Client du service IoT (optionnel : il peut ne pas être lancé). */
+    public ClientIot iot() { return iot; }
 
     /** Affiche une erreur à l'utilisateur sans faire planter l'application (exigence BNF-04). */
     public static void afficherErreur(Throwable e) {

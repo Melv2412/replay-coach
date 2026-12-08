@@ -9,6 +9,7 @@ import ci.esatic.projet2.core.modele.Media;
 import ci.esatic.projet2.core.modele.Projet;
 import ci.esatic.projet2.core.modele.Section;
 import ci.esatic.projet2.persistence.dao.AnnotationDao;
+import ci.esatic.projet2.persistence.dao.LienCapteurDao;
 import ci.esatic.projet2.persistence.dao.MarqueurDao;
 import ci.esatic.projet2.persistence.dao.MediaDao;
 import ci.esatic.projet2.persistence.dao.ProjetDao;
@@ -36,6 +37,7 @@ public class ProjetDepot {
     private final MediaDao medias;
     private final AnnotationDao annotations;
     private final MarqueurDao marqueurs;
+    private final LienCapteurDao liensCapteur;
 
     public ProjetDepot(BaseDeDonnees base) {
         this.base = base;
@@ -44,6 +46,7 @@ public class ProjetDepot {
         this.medias = new MediaDao(base);
         this.annotations = new AnnotationDao(base);
         this.marqueurs = new MarqueurDao(base);
+        this.liensCapteur = new LienCapteurDao(base);
     }
 
     /** Liste des projets pour l'écran d'accueil (sans leur contenu). */
@@ -108,4 +111,5 @@ public class ProjetDepot {
     public MediaDao medias() { return medias; }
     public AnnotationDao annotations() { return annotations; }
     public MarqueurDao marqueurs() { return marqueurs; }
+    public LienCapteurDao liensCapteur() { return liensCapteur; }
 }

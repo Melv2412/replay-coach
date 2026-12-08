@@ -131,8 +131,8 @@ Entre parenthèses : ce que demande le sujet d'origine. Nous respectons chaque e
 | Build | **Maven** + plugin `javafx-maven-plugin` *(sujet : non précisé)* | |
 | Tests | **JUnit 5** *(sujet : non précisé)* | |
 | Versionnement | **Git** + GitHub *(sujet : non précisé)* | |
-| Service IoT, serveur | **Javalin** (REST + WebSocket) | Serveur web Java léger, adapté à un petit microservice *(ajout : absent du sujet)* |
-| Service IoT, client | **`java.net.http.HttpClient`** (JDK) | Inclus dans Java, gère REST et WebSocket sans dépendance *(ajout : absent du sujet)* |
+| Service IoT, serveur | **`com.sun.net.httpserver`** (JDK) + **Server-Sent Events** | Inclus dans Java : aucune dépendance à télécharger, tout est testable de bout en bout *(ajout : absent du sujet)* |
+| Service IoT, client | **`java.net.http.HttpClient`** (JDK) | Inclus dans Java, gère REST et la lecture du flux SSE ligne par ligne *(ajout : absent du sujet)* |
 
 > ⚠️ **Hypothèses à vérifier dès la semaine 1** (nous ne les avons pas encore testées) :
 > - On peut brancher **un seul `MediaPlayer` sur plusieurs `MediaView`**, et `MediaView.setViewport()` sert à zoomer. Si c'est le cas, la synchronisation est parfaite. Sinon, plan B : un `MediaPlayer` par fenêtre, recalé régulièrement sur le lecteur principal.
@@ -177,9 +177,9 @@ Le projet est un **projet Maven multi-modules**. Chaque module a une seule respo
 |---|---|---|
 | `core` | Modèle (Projet, Section, Media, Annotation, Marqueur) et logique (splines, interpolation, marqueurs). Sans interface ni base de données | rien |
 | `persistence` | Base SQLite via JDBC (DAO), export/import JSON | `core` |
-| `iot-client` | Client du service IoT : test de présence, commandes REST, flux WebSocket | `core` |
+| `iot-client` | Client du service IoT : test de présence, commandes REST, flux en direct (SSE) | rien (Jackson seulement) |
 | `app` | Interface JavaFX : éditeur, lecteur, zoom, annotations, panneau capteur | `core`, `persistence`, `iot-client` |
-| `iot-service` | **Microservice** : réception UDP du capteur, filtrage, sessions, API REST + WebSocket, sa propre base SQLite | rien (processus séparé) |
+| `iot-service` | **Microservice** : réception UDP du capteur, filtrage, sessions, API REST + flux SSE, rejeu, sa propre base SQLite | rien (processus séparé) |
 | `firmware` | Code ESP32 (hors Maven) | — |
 
 **Règle :** `app` ne connaît le service IoT qu'à travers `iot-client`. Si le service ne répond pas, `iot-client` renvoie « indisponible » et l'application masque le panneau capteur.
@@ -192,10 +192,10 @@ Le projet est un **projet Maven multi-modules**. Chaque module a une seule respo
 │   │   ──►  persistence ──► SQLite (projets, annotations, marqueurs)│
 │   └───►  iot-client                                               │
 └────────────────┬─────────────────────────────────────────────────┘
-                 │ HTTP REST + WebSocket (localhost:7070)
+                 │ HTTP REST + flux SSE (localhost:7070)
                  │ (optionnel : si absent, l'app continue sans)
 ┌────────────────┴──────────── iot-service (processus 2) ──────────┐
-│  API Javalin  ◄──  sessions, filtrage  ◄──  récepteur UDP         │
+│  API HTTP + SSE ◄── sessions, filtrage ◄── récepteur UDP          │
 │                    SQLite (sessions, mesures)                     │
 └────────────────────────────────────┬─────────────────────────────┘
                                      │ UDP (Wi-Fi local, port 4210)
@@ -208,13 +208,14 @@ Le projet est un **projet Maven multi-modules**. Chaque module a une seule respo
 ### 7.3 Threads
 **Dans l'application :**
 - **Thread JavaFX** : interface et rendu des annotations, avec `AnimationTimer` synchronisé sur `MediaPlayer.getCurrentTime()`.
-- **Thread du client WebSocket** (géré par `HttpClient`) : il reçoit les mesures en direct et les place dans une `ConcurrentLinkedQueue`. L'interface les lit à chaque image. Aucun accès direct aux composants graphiques depuis ce thread (`Platform.runLater` si besoin).
+- **Thread du flux en direct** (géré par `HttpClient`) : il lit le flux SSE et place les mesures dans une `ConcurrentLinkedQueue`. L'interface les lit à chaque image. Aucun accès direct aux composants graphiques depuis ce thread (`Platform.runLater` si besoin).
 - **Thread d'accès à la base** : les écritures lourdes ne bloquent pas l'interface.
 
 **Dans le service IoT :**
 - **Thread récepteur UDP** : il écoute le port 4210 en continu.
 - **Thread d'écriture** : il enregistre les mesures en base par lots.
-- **Threads du serveur Javalin** : ils répondent aux requêtes REST et diffusent le flux WebSocket.
+- **Threads du serveur HTTP** : ils répondent aux requêtes REST ; chaque client du flux SSE garde sa connexion ouverte.
+- **Thread de rejeu** (mode secours) : il renvoie une session enregistrée à vitesse réelle.
 
 ### 7.4 Point d'extension : les annotations
 ```java
@@ -266,12 +267,15 @@ Le service écoute sur `http://localhost:7070` (modifiable dans la configuration
 | `GET` | `/sessions` | Liste des sessions enregistrées |
 | `GET` | `/sessions/{id}/mesures` | Mesures d'une session (JSON) |
 | `POST` | `/sessions/{id}/replay` | Rejoue une session sur le flux en direct (mode secours) |
-| `WS` | `/live` | Flux en direct : mesures, appuis bouton, flash LED |
+| `GET` | `/sessions/{id}` | Résumé d'une session |
+| `GET` | `/live` | Flux en direct (Server-Sent Events) : mesures, appuis bouton, flash LED, état |
 
-Exemple de message WebSocket :
+Exemple de ligne du flux SSE (`data: ` suivi d'un objet JSON) :
 ```json
 { "type": "M", "t": 15230, "ax": 0.12, "ay": -9.71, "az": 0.33, "gx": 12.5, "gy": -210.4, "gz": 3.1 }
 ```
+
+**Pourquoi SSE plutôt que WebSocket ?** Le flux ne va que du service vers l'application (les commandes passent par REST). SSE suffit, il fonctionne avec le serveur HTTP inclus dans le JDK, et le client se lit ligne par ligne avec `HttpClient`. Aucune bibliothèque supplémentaire n'est nécessaire.
 
 ---
 
@@ -401,4 +405,4 @@ Le détail étape par étape (avec les critères de fin) est dans `PLAN_IMPLEMEN
 | **UDP** | Protocole réseau sans connexion, rapide, adapté aux flux de mesures |
 | **Microservice** | Programme séparé, qui rend un service précis et communique par le réseau (ici, une API HTTP) |
 | **Module Maven** | Partie du code compilée séparément, avec ses propres dépendances, mais faisant partie du même projet |
-| **REST / WebSocket** | REST : requêtes ponctuelles (démarrer une session). WebSocket : connexion ouverte qui pousse les données en continu |
+| **REST / SSE** | REST : requêtes ponctuelles (démarrer une session). SSE (Server-Sent Events) : connexion HTTP qui reste ouverte et sur laquelle le service pousse une ligne par message |

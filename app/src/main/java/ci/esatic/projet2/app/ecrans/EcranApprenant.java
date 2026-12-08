@@ -5,10 +5,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import ci.esatic.projet2.app.AppContexte;
+import ci.esatic.projet2.app.capteur.GraphiqueCapteur;
 import ci.esatic.projet2.app.lecteur.AnnotateurImageVue;
 import ci.esatic.projet2.app.lecteur.LecteurAnnoteVue;
 import ci.esatic.projet2.app.navigation.Ecran;
 import ci.esatic.projet2.app.navigation.Navigateur;
+import ci.esatic.projet2.core.modele.LienCapteur;
 import ci.esatic.projet2.core.modele.Media;
 import ci.esatic.projet2.core.modele.Projet;
 import ci.esatic.projet2.core.modele.Section;
@@ -208,10 +210,31 @@ public final class EcranApprenant implements Ecran {
                 lecteur.charger(f, m.getAnnotations());
                 lecteur.chargerMarqueurs(m.getMarqueurs());
                 lecteursVideo.add(lecteur);
+                ajouterCourbesCapteur(m, lecteur);
                 yield lecteur;
             }
             case AUDIO -> son(f);
         };
+    }
+
+    /** Si la vidéo est liée à une session et que le service IoT répond : courbes sous la vidéo. */
+    private void ajouterCourbesCapteur(Media m, LecteurAnnoteVue lecteur) {
+        record Courbes(LienCapteur lien, ci.esatic.projet2.iotclient.IotTypes.DonneesSession donnees) {
+        }
+        contexte.taches().lancer(() -> {
+            var lien = contexte.depot().liensCapteur().trouver(m.getId());
+            if (lien.isEmpty() || contexte.iot().sante().isEmpty()) {
+                return null;
+            }
+            return new Courbes(lien.get(), contexte.iot().donnees(lien.get().sessionId()));
+        }, courbes -> {
+            if (courbes != null && lecteursVideo.contains(lecteur)) {
+                GraphiqueCapteur graphique = new GraphiqueCapteur();
+                graphique.afficherSession(courbes.donnees(), courbes.lien().decalageMs());
+                lecteur.setEcouteurTemps(graphique::setTempsVideo);
+                lecteur.ajouterSousLaVideo(graphique);
+            }
+        }, erreur -> { }); // service indisponible : on affiche la vidéo sans courbes
     }
 
     private Node son(File f) {
