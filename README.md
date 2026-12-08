@@ -3,8 +3,29 @@
 Projet Java, Master 1 BIHAR, ESATIC. Binôme : M'BO Melvin et Déric.
 
 ## Prérequis
-- JDK 21
-- Maven 3.9 ou plus (ou celui intégré à VS Code / Eclipse)
+
+| Outil | Version | Remarque |
+|---|---|---|
+| **JDK** | **21 ou plus récent** (testé avec 21 et 23) | Java 17 ne suffit pas : le code utilise des nouveautés de Java 21 (`switch` sur les types). |
+| **Maven** | 3.9 ou plus | Celui intégré à VS Code ou à Eclipse suffit. |
+| **IDE** | **Eclipse 2026-09** (minimum 2023-12) **ou VS Code** avec l'« Extension Pack for Java » | Eclipse 2018 et les versions antérieures à 2023-12 ne comprennent pas Java 21. |
+
+Vérifier sa version de Java dans un terminal :
+```
+java -version
+```
+Si elle affiche 17 ou moins, définir la variable d'environnement `JAVA_HOME` vers un JDK 21+ (par exemple `C:\Program Files\Java\jdk-23`)
+et placer `%JAVA_HOME%\bin` **en tête** du `Path`, puis rouvrir le terminal.
+
+### Installer Eclipse 2026-09 (Windows)
+1. Télécharger le zip officiel : <https://download.eclipse.org/technology/epp/downloads/release/2026-09/R/eclipse-java-2026-09-R-win32-x86_64.zip>
+2. Le décompresser, par exemple dans `C:\Users\<nom>\eclipse\java-2026-09` (pas d'installation : un ancien Eclipse peut rester à côté).
+3. Lancer `eclipse\eclipse.exe`. Il contient son propre Java 25.
+4. Choisir un workspace **en dehors** du projet (par exemple `C:\Users\<nom>\eclipse-workspace`).
+5. *File → Import → Maven → Existing Maven Projects*, puis sélectionner le dossier du projet : les 5 modules apparaissent.
+6. Si Eclipse réclame un JDK 21 : *Window → Preferences → Java → Installed JREs → Add*, puis choisir le dossier du JDK.
+
+> ⚠️ Pour retirer le projet d'Eclipse, toujours laisser **décochée** la case « Delete project contents on disk » : cochée, elle efface les fichiers du projet sur le disque.
 
 ## Modules
 | Module | Rôle |

@@ -1,12 +1,18 @@
 # Version prête à lancer (Windows)
 
-Il faut seulement **Java 21 ou plus récent** (`java -version` dans un terminal). JavaFX est inclus dans le jar.
+Il faut seulement **Java 21 ou plus récent**. JavaFX est inclus dans le jar.
+
+Les `.bat` trouvent Java tout seuls (`trouver-java.bat`), dans cet ordre : `JAVA_HOME`, les dossiers
+d'installation habituels (`C:\Program Files\Java\jdk-…`, Adoptium, Microsoft…), le Java fourni avec
+Eclipse dans `%USERPROFILE%\eclipse\`, puis le `java` du `Path`. Ils indiquent le Java utilisé, et
+s'arrêtent avec un message clair si aucun Java 21+ n'est trouvé (par exemple si seul Java 17 est installé).
 
 | Fichier | Rôle |
 |---|---|
 | `3-lancer-application.bat` | Lance l'application. Suffit à elle seule : l'IoT est optionnel. |
 | `1-lancer-service-iot.bat` | Lance le microservice IoT (port HTTP 7070, port UDP 4210). |
 | `2-simulateur-tir.bat` / `2-simulateur-dribble.bat` | Remplacent l'ESP32 : rejouent les sessions de `demo/capteur`. |
+| `trouver-java.bat` | Utilisé par les autres `.bat` : cherche un Java 21+. Ne pas le lancer seul. |
 | `projet2-app.jar` | Application JavaFX (core + persistence + iot-client + JavaFX Windows). |
 | `projet2-iot-service.jar` | Microservice IoT + simulateur. |
 

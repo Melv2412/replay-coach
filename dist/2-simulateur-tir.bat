@@ -1,8 +1,13 @@
 @echo off
 chcp 65001 >nul
-title Projet 2 - Simulateur capteur (tir en suspension)
-echo Rejoue la session du tir (demo\capteur\session-tir.txt) vers le service IoT.
-echo Lancer d'abord 1-lancer-service-iot.bat.
+title Replay Coach - Simulateur capteur (tir)
+call "%~dp0trouver-java.bat"
+if not defined JAVA_EXE (
+  echo [ERREUR] Aucun Java 21 ou plus recent trouve sur ce PC.
+  pause
+  exit /b 1
+)
+echo Rejoue demo\capteur\session-tir.txt vers le service IoT (lancer d'abord 1-lancer-service-iot.bat).
 echo.
-java -Dstdout.encoding=UTF-8 -cp "%~dp0projet2-iot-service.jar" ci.esatic.projet2.iotservice.prototype.SimulateurCapteur --fichier "%~dp0..\demo\capteur\session-tir.txt" 127.0.0.1 4210
+"%JAVA_EXE%" -Dstdout.encoding=UTF-8 -cp "%~dp0projet2-iot-service.jar" ci.esatic.projet2.iotservice.prototype.SimulateurCapteur --fichier "%~dp0..\demo\capteur\session-tir.txt" 127.0.0.1 4210
 pause

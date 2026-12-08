@@ -1,9 +1,15 @@
 @echo off
 chcp 65001 >nul
-title Projet 2 - Service IoT
-echo Service IoT (microservice optionnel). Laisser cette fenetre ouverte.
-echo Ctrl+C pour l'arreter.
+title Replay Coach - Service IoT
+call "%~dp0trouver-java.bat"
+if not defined JAVA_EXE (
+  echo [ERREUR] Aucun Java 21 ou plus recent trouve sur ce PC.
+  pause
+  exit /b 1
+)
+echo Service IoT (microservice optionnel). Laisser cette fenetre ouverte, Ctrl+C pour l'arreter.
+echo Java utilise : %JAVA_EXE%
 echo.
-java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar "%~dp0projet2-iot-service.jar" %*
+"%JAVA_EXE%" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar "%~dp0projet2-iot-service.jar" %*
 echo.
 pause
