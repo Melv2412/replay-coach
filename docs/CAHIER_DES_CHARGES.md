@@ -103,13 +103,13 @@ Ces besoins sont assurés par le microservice `iot-service`. Ils ne sont disponi
 | BNF-02 | **Extensibilité** (exigence forte du sujet) : un nouveau type d'annotation s'ajoute en implémentant une interface, sans modifier le moteur de rendu. |
 | BNF-03 | **Performance** : 30 images par seconde au minimum pendant la lecture avec annotations. Décalage entre vidéo et zoom inférieur à 100 ms. |
 | BNF-04 | **Fiabilité** : une perte du capteur, un arrêt du service IoT ou un média introuvable ne fait jamais planter l'application. L'erreur est affichée et le reste continue de fonctionner. |
-| BNF-08 | **Indépendance du service IoT** : l'application démarre et fonctionne à 100 % sans le service IoT. Au démarrage, elle teste sa présence (`GET /health`). Sans réponse, le panneau capteur est masqué. |
-| BNF-09 | **Modularité** : chaque module a une responsabilité unique et peut être compilé et testé seul. `core` ne dépend d'aucun autre module. |
-| BNF-10 | **Robustesse des données** : paquets UDP abîmés ignorés ; tampon de réception de 1 Mo pour absorber les rafales après une coupure Wi-Fi ; sessions laissées ouvertes par un arrêt brutal clôturées au redémarrage du service ; base de l'application illisible renommée (`projet2-illisible-<date>.db`) puis recréée vide, sur confirmation. |
-| BNF-11 | **Délai de détection** : l'application sait en moins de 2,5 s que le service IoT ne répond pas, même s'il accepte la connexion sans jamais répondre. |
 | BNF-05 | **Portabilité** : Windows 10/11 en priorité, macOS et Linux si possible. |
 | BNF-06 | **Maintenabilité** : code organisé en modules (voir §7), tests unitaires sur la logique (interpolation, splines, recalage, base de données). |
 | BNF-07 | **Design** : interface sobre et animée (transitions entre écrans, retour visuel sur les actions). |
+| BNF-08 | **Indépendance du service IoT** : l'application démarre et fonctionne à 100 % sans le service IoT. Au démarrage, elle teste sa présence (`GET /health`). Sans réponse, le panneau capteur est masqué. |
+| BNF-09 | **Modularité** : chaque module a une responsabilité unique et peut être compilé et testé seul. `core` ne dépend d'aucun autre module. |
+| BNF-10 | **Robustesse des données** : paquets UDP abîmés ignorés ; tampon de réception de 1 Mo pour absorber les rafales après une coupure Wi-Fi ; sessions laissées ouvertes par un arrêt brutal clôturées au redémarrage du service ; base de l'application illisible renommée (`projet2-illisible-<date>.db`) puis recréée vide, sur confirmation. |
+| BNF-11 | **Délai de détection** : l'application sait que le service IoT est absent en **moins de 2,5 s dans le pire cas** (un programme accepte la connexion mais ne répond jamais : délai d'attente du client). Quand rien n'écoute sur le port, le refus est immédiat : moins de 2 s, marge comprise. |
 
 ---
 
@@ -136,9 +136,9 @@ Entre parenthèses : ce que demande le sujet d'origine. Nous respectons chaque e
 | Service IoT, serveur | **`com.sun.net.httpserver`** (JDK) + **Server-Sent Events** | Inclus dans Java : aucune dépendance à télécharger, tout est testable de bout en bout *(ajout : absent du sujet)* |
 | Service IoT, client | **`java.net.http.HttpClient`** (JDK) | Inclus dans Java, gère REST et la lecture du flux SSE ligne par ligne *(ajout : absent du sujet)* |
 
-> ⚠️ **Hypothèses à vérifier dès la semaine 1** (nous ne les avons pas encore testées) :
-> - On peut brancher **un seul `MediaPlayer` sur plusieurs `MediaView`**, et `MediaView.setViewport()` sert à zoomer. Si c'est le cas, la synchronisation est parfaite. Sinon, plan B : un `MediaPlayer` par fenêtre, recalé régulièrement sur le lecteur principal.
-> - Le PDF cite MPEG2. À notre connaissance, JavaFX ne le lit pas : on convertira ces vidéos en MP4.
+> **Hypothèses techniques :**
+> - ✅ **Vérifiée le 07/12/2026** (prototype `ZoomPrototypeApp`, vidéo MP4 1280 × 720) : **un seul `MediaPlayer` alimente plusieurs `MediaView`**, et `MediaView.setViewport()` sert à zoomer. La vue principale et les zooms affichent le même instant : la synchronisation est assurée par construction, le plan B (un lecteur par fenêtre, recalé) est abandonné.
+> - ⚠️ **Non testée** : le PDF cite MPEG2. À notre connaissance, JavaFX ne le lit pas : ces vidéos seraient converties en MP4 H.264 (FFmpeg) avant import.
 
 ### 6.2 Matériel IoT
 *(Ajout : le sujet ne prévoit aucun matériel.)*
@@ -321,9 +321,9 @@ evenement (session_id, t_ms, type[BOUTON|FLASH])
 | # | Livrable |
 |---|---|
 | L1 | Code source Java (dépôt Git) et build Maven |
-| L2 | Firmware ESP32 (`firmware/`) et schéma de câblage |
+| L2 | Firmware ESP32 (`firmware/`) et schéma de câblage (`firmware/cablage.svg`) |
 | L3 | Ce cahier des charges et le PRD |
-| L4 | Manuel d'utilisation court |
+| L4 | Manuel d'utilisation court (`docs/MANUEL_UTILISATION.md`) |
 | L5 | Kit de démo (`demo/`) : vidéos « Tir en suspension » et « Dribble », 4 images du tir, 2 sessions capteur, générateur des médias |
 | L6 | Support de présentation |
 | L7 | Version prête à lancer (`dist/`) : `projet2-app.jar`, `projet2-iot-service.jar`, fichiers `.bat` et `README.md`. Reconstruite par `mvn -DskipTests package` |
@@ -332,7 +332,7 @@ evenement (session_id, t_ms, type[BOUTON|FLASH])
 ```
 TP_JAVA/
 ├── pom.xml          POM parent (multi-modules)
-├── docs/            PRD.md, CAHIER_DES_CHARGES.md, PLAN_IMPLEMENTATION.md
+├── docs/            PRD.md, CAHIER_DES_CHARGES.md, PLAN_IMPLEMENTATION.md, MANUEL_UTILISATION.md
 ├── core/            modèle et logique métier
 ├── persistence/     SQLite / JDBC, JSON
 ├── iot-client/      client du service IoT
@@ -374,7 +374,7 @@ Le détail étape par étape (avec les critères de fin) est dans `PLAN_IMPLEMEN
 |---|---|---|---|
 | JavaFX refusé au profit de JMF | Faible | Fort | Justification du §6.3 présentée dès le début |
 | Le service IoT plante pendant la démo | Moyenne | Moyen | L'application continue sans lui (BNF-08), relance du service ou mode secours |
-| Le partage d'un `MediaPlayer` entre plusieurs vues ne fonctionne pas | Moyenne | Fort | Prototype en P0, plan B avec lecteurs recalés |
+| Le partage d'un `MediaPlayer` entre plusieurs vues ne fonctionne pas | **Levé** | Fort | Prototype validé le 07/12/2026 : le partage fonctionne, plan B inutile |
 | Wi-Fi de la salle inutilisable pour la démo | Moyenne | Fort | Point d'accès sur l'ESP32 ou un téléphone, et mode secours (BF-24) |
 | Bruit ou dérive du capteur | Moyenne | Moyen | Filtre (moyenne glissante), calibration au démarrage |
 | Charge de travail trop forte | Moyenne | Fort | On développe dans l'ordre des priorités du PRD (M, puis S, puis C) |
@@ -398,6 +398,21 @@ Le détail étape par étape (avec les critères de fin) est dans `PLAN_IMPLEMEN
 ### 15.1 Tests de panne (automatisés, JUnit)
 Ces tests simulent les pannes au lieu d'attendre qu'elles arrivent pendant la démo. Résultat au 08/12/2026 : **18 sur 18 au vert** (64 tests au total sur le projet).
 
+> Les identifiants P1 à P8 désignent ici des **tests de panne du client IoT** (méthodes `p1_…` à `p8_…`), à ne pas confondre avec les phases P0 à P5 du planning (§12).
+
+**Décompte des tests par module** (nombre de `@Test` dans le code au 08/12/2026, tous au vert) :
+
+| Module | Tests | Dont tests de panne |
+|---|---|---|
+| `core` | 23 | 0 |
+| `persistence` | 13 | 2 (B1, B2) |
+| `iot-service` | 15 | 6 (S1 à S6) |
+| `iot-client` | 10 | 8 (P1 à P8) |
+| `app` | 3 | 2 (A1, A2) |
+| **Total** | **64** | **18** |
+
+⚠️ Ces 64 tests ont été exécutés avec un script de compilation qui reproduit les dépendances de chaque module, pas encore avec `mvn clean install`. Lancer cette commande sur le PC confirmera le total de façon officielle.
+
 | Test | Panne simulée | Comportement attendu |
 |---|---|---|
 | P1 | Service IoT jamais lancé | `sante()` renvoie vide rapidement ; toutes les autres méthodes lèvent `IotIndisponibleException` (« le service IoT n'est pas lancé ») |
@@ -417,7 +432,7 @@ Ces tests simulent les pannes au lieu d'attendre qu'elles arrivent pendant la d�
 | B1 | Fichier `projet2.db` abîmé | Erreur claire « base illisible » |
 | B2 | Même cas, choix « repartir d'une base vide » | Ancien fichier renommé et conservé intact, nouvelle base vide |
 | A1 | Contenu du jar de l'application | Le service IoT n'y est **pas** embarqué (indépendance réelle) |
-| A2 | Application sans service IoT | Absence détectée en moins de 2 s |
+| A2 | Application sans service IoT (rien n'écoute sur le port) | Absence détectée en moins de 2 s (refus de connexion immédiat ; le pire cas, 2,5 s, est couvert par P2) |
 
 > Un essai complémentaire avec une rafale de 1 000 paquets envoyés d'un coup : 1 000 reçus sur 1 000. Ce cas a été corrigé grâce aux tests (tampon UDP agrandi à 1 Mo).
 

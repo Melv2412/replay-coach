@@ -3,9 +3,11 @@
 | | |
 |---|---|
 | **Binôme** | M'BO Melvin et Déric |
-| **Version** | 0.2 |
+| **Version** | 0.3 (aligné sur PRD et cahier des charges v0.3) |
 | **Date** | 08/12/2026 |
 | **Documents associés** | `PRD.md`, `CAHIER_DES_CHARGES.md` |
+
+> Les nombres de tests cités dans les résultats d'étape (15, 14…) sont les totaux **à la date de l'étape**, pas des parts du total actuel. Le décompte à jour par module est dans `CAHIER_DES_CHARGES.md` §15.1 (64 tests).
 
 Chaque étape se termine par un critère précis (✅). On ne passe à la suivante que lorsque ce critère est atteint.
 
@@ -30,7 +32,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 10 | Microservice `iot-service` | Melvin | ◐ testé avec le simulateur, à tester avec l'ESP32 |
 | 11 | `iot-client` et intégration dans l'application | Melvin | ◐ code écrit, à valider à l'écran |
 | 12 | Intégration et tests | Les deux | ◐ tests de panne et jars faits, recette à l'écran à faire |
-| 13 | Démo et rendu | Les deux | ◐ kit de démo fait, manuel et slides à faire |
+| 13 | Démo et rendu | Les deux | ◐ kit de démo, manuel et schéma de câblage faits ; slides et répétitions à faire |
 | 14 | Bonus : détection de pose par IA | Les deux | ☐ |
 
 ---
@@ -146,6 +148,7 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Tourner les vidéos du module « Tir en suspension », les annoter, enregistrer une session capteur de secours.
 - **Fait (08/12/2026) :** kit de démo généré en motion design dans `demo/` : `tir-suspension.mp4` (7 s, flash à 0,5 s, lâcher à 2,30 s), `dribble.mp4` (8 s), 4 images du tir, sessions capteur `session-tir.txt` et `session-dribble.txt` cohérentes avec les vidéos, générateur Python (`demo/generateur/`). Vraies vidéos du binôme à tourner si le temps le permet.
 - Manuel d'utilisation court, slides.
+- **Fait (08/12/2026) :** manuel `docs/MANUEL_UTILISATION.md` (rédigé à partir des libellés réels de l'interface) et schéma de câblage `firmware/cablage.svg`.
 - **Deux répétitions complètes**, dont une **sans le service IoT** pour montrer l'indépendance des modules.
 - ✅ **Terminé quand :** la démo passe deux fois de suite sans accroc.
 

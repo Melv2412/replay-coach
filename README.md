@@ -60,3 +60,5 @@ Détail dans `docs/CAHIER_DES_CHARGES.md` §15.1.
 - `docs/PRD.md`
 - `docs/CAHIER_DES_CHARGES.md`
 - `docs/PLAN_IMPLEMENTATION.md`
+- `docs/MANUEL_UTILISATION.md` (manuel d'utilisation)
+- `firmware/README.md` et `firmware/cablage.svg` (capteur et câblage)

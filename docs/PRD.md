@@ -134,10 +134,10 @@ Ces fonctionnalités ne sont disponibles que si le service IoT est lancé. Sans 
 | NF2 | **Extensibilité** : on doit pouvoir ajouter un nouveau type d'annotation (flèche, angle…) sans modifier le reste du code, grâce à une interface `Annotation`. |
 | NF3 | **Fluidité** : 30 images par seconde au minimum avec les annotations affichées. |
 | NF4 | **Indépendance du service IoT** : l'application démarre et fonctionne à 100 % sans le service IoT. Si le service ou le capteur tombe en cours d'utilisation, l'application continue sans erreur bloquante, et retrouve le service s'il est relancé. La démo peut aussi se faire avec des mesures enregistrées à l'avance. |
-| NF7 | **Modularité** : le projet est découpé en modules indépendants (`core`, `persistence`, `app`, `iot-service`, `iot-client`). La logique métier (`core`) ne dépend ni de l'interface ni de la base de données. |
-| NF8 | **Robustesse** : un paquet abîmé envoyé par le capteur est ignoré ; une session interrompue par un arrêt brutal du service est clôturée au redémarrage ; une base de l'application illisible est mise de côté (renommée, jamais supprimée) au lieu d'empêcher le démarrage. Vérifié par les tests de panne (`CAHIER_DES_CHARGES.md` §15.1). |
 | NF5 | **Portabilité** : l'application fonctionne sous Windows, avec en cible secondaire macOS et Linux. |
 | NF6 | **Interface** : un design propre et animé (transitions entre écrans), sans effets décoratifs inutiles. |
+| NF7 | **Modularité** : le projet est découpé en modules indépendants (`core`, `persistence`, `app`, `iot-service`, `iot-client`). La logique métier (`core`) ne dépend ni de l'interface ni de la base de données. |
+| NF8 | **Robustesse** : un paquet abîmé envoyé par le capteur est ignoré ; une session interrompue par un arrêt brutal du service est clôturée au redémarrage ; une base de l'application illisible est mise de côté (renommée, jamais supprimée) au lieu d'empêcher le démarrage. Vérifié par les tests de panne (`CAHIER_DES_CHARGES.md` §15.1). |
 
 ---
 
@@ -190,8 +190,8 @@ Si le cœur du projet et l'IoT sont terminés, on peut détecter automatiquement
 | Risque | Impact | Parade |
 |---|---|---|
 | Le prof exige JMF, comme dans le sujet | Fort | Présenter la justification du §9.1 dès le début |
-| JavaFX ne lit pas certains formats (MPEG2…) | Moyen | Convertir les vidéos en MP4 H.264 avec FFmpeg, ou passer à vlcj |
-| Un seul `MediaPlayer` ne peut pas alimenter deux vues | Fort sur F7 | **Prototype à faire en semaine 1**. Plan B : deux lecteurs recalés régulièrement |
+| JavaFX ne lit pas certains formats (MPEG2…) | Moyen | ⚠️ Non testé. Convertir les vidéos en MP4 H.264 avec FFmpeg, ou passer à vlcj |
+| Un seul `MediaPlayer` ne peut pas alimenter deux vues | **Levé** | Prototype validé le 07/12/2026 : un seul lecteur alimente la vue et les zooms. Plan B (deux lecteurs recalés) inutile |
 | Le Wi-Fi de la salle bloque l'UDP | Fort sur la démo | Point d'accès créé par l'ESP32 ou un téléphone, et des mesures préenregistrées en secours |
 | Décalage entre l'horloge du capteur et la vidéo | Moyen | Recalage par le flash de la LED (F16) |
 | Le service IoT plante pendant la démo | Moyen | L'application continue sans lui (NF4). On peut aussi relancer le service, ou utiliser des mesures préenregistrées |

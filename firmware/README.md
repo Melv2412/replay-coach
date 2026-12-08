@@ -3,6 +3,11 @@
 Capteur porté (ESP32 + MPU6050, LED, bouton), hors Maven.
 
 ## Matériel et câblage
+
+![Schéma de câblage](cablage.svg)
+
+Schéma : [`cablage.svg`](cablage.svg) (s'ouvre dans un navigateur). Résumé des broches :
+
 | Composant | Broche ESP32 |
 |---|---|
 | MPU6050 VCC / GND | 3V3 / GND |
