@@ -5,8 +5,8 @@
 | **Établissement** | ESATIC, Master 1 BIHAR |
 | **Matière** | Projet Java |
 | **Binôme** | M'BO Melvin et Déric |
-| **Version** | 0.2 (architecture modulaire, IoT en microservice) |
-| **Date** | 07/12/2026 |
+| **Version** | 0.3 (tests de panne, version prête à lancer, kit de démo) |
+| **Date** | 08/12/2026 |
 | **Documents associés** | `PRD.md` (vision produit et priorités), `PLAN_IMPLEMENTATION.md` (étapes) |
 
 ---
@@ -65,10 +65,10 @@ Le sujet vient d'un recueil de 20 projets Java de l'Université Paris Sud (H. Mo
 | ID | Besoin |
 |---|---|
 | BF-07 | Lecteur vidéo : lecture, pause, barre de progression, image par image (avant et arrière). |
-| BF-08 | Dessin sur une **image fixe** : des points et des **courbes splines** qui passent par des points de contrôle placés à la souris. |
+| BF-08 | Dessin sur une **image fixe** : des points et des **courbes splines** qui passent par des points de contrôle placés à la souris. Écran `AnnotateurImageVue` : une image fixe est traitée comme une vidéo à une seule image clé (t = 0), avec les mêmes outils et la même sauvegarde. |
 | BF-09 | Dessin sur une **vidéo** : l'utilisateur place l'annotation sur plusieurs **images clés**. Entre deux images clés, la position de chaque point de contrôle est **interpolée** (d'abord linéairement, puis avec un lissage en option). |
 | BF-10 | Chaque annotation a une **couleur**, une **épaisseur**, une **image de début** et une **image de fin**. |
-| BF-11 | **Zoom** : l'utilisateur sélectionne un rectangle sur la vidéo. Une **fenêtre de zoom** s'ouvre et affiche cette zone, **synchronisée** avec la vidéo d'origine (lecture, pause, déplacement dans le temps). |
+| BF-11 | **Zoom** : l'utilisateur sélectionne un rectangle sur la vidéo. Une **fenêtre de zoom** s'ouvre et affiche cette zone, **synchronisée** avec la vidéo d'origine (lecture, pause, déplacement dans le temps). Les **annotations** y sont redessinées à l'échelle du zoom. |
 
 ### 4.3 Fonctions avancées (étape avancée)
 | ID | Besoin |
@@ -105,6 +105,8 @@ Ces besoins sont assurés par le microservice `iot-service`. Ils ne sont disponi
 | BNF-04 | **Fiabilité** : une perte du capteur, un arrêt du service IoT ou un média introuvable ne fait jamais planter l'application. L'erreur est affichée et le reste continue de fonctionner. |
 | BNF-08 | **Indépendance du service IoT** : l'application démarre et fonctionne à 100 % sans le service IoT. Au démarrage, elle teste sa présence (`GET /health`). Sans réponse, le panneau capteur est masqué. |
 | BNF-09 | **Modularité** : chaque module a une responsabilité unique et peut être compilé et testé seul. `core` ne dépend d'aucun autre module. |
+| BNF-10 | **Robustesse des données** : paquets UDP abîmés ignorés ; tampon de réception de 1 Mo pour absorber les rafales après une coupure Wi-Fi ; sessions laissées ouvertes par un arrêt brutal clôturées au redémarrage du service ; base de l'application illisible renommée (`projet2-illisible-<date>.db`) puis recréée vide, sur confirmation. |
+| BNF-11 | **Délai de détection** : l'application sait en moins de 2,5 s que le service IoT ne répond pas, même s'il accepte la connexion sans jamais répondre. |
 | BNF-05 | **Portabilité** : Windows 10/11 en priorité, macOS et Linux si possible. |
 | BNF-06 | **Maintenabilité** : code organisé en modules (voir §7), tests unitaires sur la logique (interpolation, splines, recalage, base de données). |
 | BNF-07 | **Design** : interface sobre et animée (transitions entre écrans, retour visuel sur les actions). |
@@ -322,8 +324,9 @@ evenement (session_id, t_ms, type[BOUTON|FLASH])
 | L2 | Firmware ESP32 (`firmware/`) et schéma de câblage |
 | L3 | Ce cahier des charges et le PRD |
 | L4 | Manuel d'utilisation court |
-| L5 | Module de démo « Tir en suspension » (vidéos, annotations, session capteur enregistrée) |
+| L5 | Kit de démo (`demo/`) : vidéos « Tir en suspension » et « Dribble », 4 images du tir, 2 sessions capteur, générateur des médias |
 | L6 | Support de présentation |
+| L7 | Version prête à lancer (`dist/`) : `projet2-app.jar`, `projet2-iot-service.jar`, fichiers `.bat` et `README.md`. Reconstruite par `mvn -DskipTests package` |
 
 ### Organisation du dépôt
 ```
@@ -336,7 +339,8 @@ TP_JAVA/
 ├── app/             application JavaFX
 ├── iot-service/     microservice IoT (processus séparé)
 ├── firmware/        code ESP32 (Arduino / PlatformIO)
-└── demo/            médias et données de la démo
+├── demo/            vidéos, images, sessions capteur et générateur de la démo
+└── dist/            version prête à lancer (jars exécutables + .bat)
 ```
 
 ---
@@ -390,6 +394,34 @@ Le détail étape par étape (avec les critères de fin) est dans `PLAN_IMPLEMEN
 - [ ] Le service IoT arrêté : l'application démarre, toutes les fonctions hors capteur marchent, le panneau capteur est masqué.
 - [ ] Le service IoT arrêté en pleine lecture : aucun plantage, un message « capteur indisponible » s'affiche.
 - [ ] Chaque module se compile et passe ses tests seul (`mvn -pl <module> test`).
+
+### 15.1 Tests de panne (automatisés, JUnit)
+Ces tests simulent les pannes au lieu d'attendre qu'elles arrivent pendant la démo. Résultat au 08/12/2026 : **18 sur 18 au vert** (64 tests au total sur le projet).
+
+| Test | Panne simulée | Comportement attendu |
+|---|---|---|
+| P1 | Service IoT jamais lancé | `sante()` renvoie vide rapidement ; toutes les autres méthodes lèvent `IotIndisponibleException` (« le service IoT n'est pas lancé ») |
+| P2 | Programme qui accepte la connexion mais ne répond jamais | Service déclaré absent en moins de 2,5 s, aucune attente infinie |
+| P3 | Autre programme (page HTML) sur le port 7070 | Pas confondu avec le service IoT |
+| P4 | Session inconnue, arrêt d'une session déjà arrêtée | Erreur claire, le service reste disponible |
+| P5 | Service arrêté en plein flux direct | Coupure signalée à l'application en moins de 2,5 s |
+| P6 | Service arrêté puis relancé | Le même client le retrouve, sans relancer l'application |
+| P7 | Fermeture normale de l'écran | Pas confondue avec une panne (aucun message « service arrêté ») |
+| P8 | Messages directs abîmés | Ignorés |
+| S1 | Capteur qui envoie 200 paquets d'octets au hasard et des lignes tronquées | Service intact ; seules les vraies mesures sont enregistrées |
+| S2 | Port UDP déjà pris (service lancé deux fois) | Message clair, arrêt propre |
+| S3 | Port HTTP déjà pris | Message clair, port UDP rendu tout de suite |
+| S4 | Service tué pendant un enregistrement | Session clôturée au redémarrage, mesures conservées |
+| S5 | Service fermé sans arrêter la session | Session clôturée, toutes les mesures écrites |
+| S6 | Routes inconnues, identifiants invalides | Codes 404 / 400, jamais de plantage |
+| B1 | Fichier `projet2.db` abîmé | Erreur claire « base illisible » |
+| B2 | Même cas, choix « repartir d'une base vide » | Ancien fichier renommé et conservé intact, nouvelle base vide |
+| A1 | Contenu du jar de l'application | Le service IoT n'y est **pas** embarqué (indépendance réelle) |
+| A2 | Application sans service IoT | Absence détectée en moins de 2 s |
+
+> Un essai complémentaire avec une rafale de 1 000 paquets envoyés d'un coup : 1 000 reçus sur 1 000. Ce cas a été corrigé grâce aux tests (tampon UDP agrandi à 1 Mo).
+
+Restent à vérifier **à l'écran** (non automatisables sans l'interface) : capteur débranché pendant une lecture, média supprimé du disque (le code affiche « Fichier introuvable » et désactive l'annotation), retour du panneau capteur quand le service est relancé.
 
 ---
 

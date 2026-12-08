@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Binôme** | M'BO Melvin et Déric |
-| **Version** | 0.1 |
-| **Date** | 07/12/2026 |
+| **Version** | 0.2 |
+| **Date** | 08/12/2026 |
 | **Documents associés** | `PRD.md`, `CAHIER_DES_CHARGES.md` |
 
 Chaque étape se termine par un critère précis (✅). On ne passe à la suivante que lorsque ce critère est atteint.
@@ -29,8 +29,8 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 | 9 | Firmware ESP32 | Melvin | ◐ code écrit, à tester sur la carte |
 | 10 | Microservice `iot-service` | Melvin | ◐ testé avec le simulateur, à tester avec l'ESP32 |
 | 11 | `iot-client` et intégration dans l'application | Melvin | ◐ code écrit, à valider à l'écran |
-| 12 | Intégration et tests | Les deux | ☐ |
-| 13 | Démo et rendu | Les deux | ☐ |
+| 12 | Intégration et tests | Les deux | ◐ tests de panne et jars faits, recette à l'écran à faire |
+| 13 | Démo et rendu | Les deux | ◐ kit de démo fait, manuel et slides à faire |
 | 14 | Bonus : détection de pose par IA | Les deux | ☐ |
 
 ---
@@ -136,9 +136,15 @@ Chaque étape se termine par un critère précis (✅). On ne passe à la suivan
 - Fusion des deux pistes, passage de toute la liste de recette (`CAHIER_DES_CHARGES.md` §15).
 - Tests de panne : capteur débranché, service tué en pleine lecture, fichier média supprimé.
 - ✅ **Terminé quand :** toutes les cases de la recette sont cochées.
+- **Fait (08/12/2026) :**
+  - **18 tests de panne automatisés** (`PanneClientIotTest`, `PanneServiceIotTest`, `PanneBaseTest`, `IndependanceIotTest`), détaillés dans `CAHIER_DES_CHARGES.md` §15.1. Total du projet : 64 tests au vert.
+  - **Corrections apportées grâce à ces tests :** tampon UDP de 1 Mo (des paquets se perdaient lors d'une rafale) ; ports déjà pris → message clair et ressources rendues ; sessions orphelines clôturées au redémarrage du service ; base illisible relâchée puis mise de côté au lieu d'empêcher le démarrage ; panneau capteur qui recharge les sessions quand le service revient.
+  - **Version prête à lancer** dans `dist/` : `projet2-app.jar` (≈ 60 Mo, JavaFX inclus), `projet2-iot-service.jar` (≈ 17 Mo, simulateur inclus), `1-lancer-service-iot.bat`, `2-simulateur-tir.bat`, `2-simulateur-dribble.bat`, `3-lancer-application.bat`. Plugin `maven-shade-plugin` ajouté aux POM pour les reconstruire.
+- **Reste :** passer la recette §15 à l'écran ; tester les jars en double-clic sur le PC de la démo.
 
 ## Étape 13 : Démo et rendu
 - Tourner les vidéos du module « Tir en suspension », les annoter, enregistrer une session capteur de secours.
+- **Fait (08/12/2026) :** kit de démo généré en motion design dans `demo/` : `tir-suspension.mp4` (7 s, flash à 0,5 s, lâcher à 2,30 s), `dribble.mp4` (8 s), 4 images du tir, sessions capteur `session-tir.txt` et `session-dribble.txt` cohérentes avec les vidéos, générateur Python (`demo/generateur/`). Vraies vidéos du binôme à tourner si le temps le permet.
 - Manuel d'utilisation court, slides.
 - **Deux répétitions complètes**, dont une **sans le service IoT** pour montrer l'indépendance des modules.
 - ✅ **Terminé quand :** la démo passe deux fois de suite sans accroc.

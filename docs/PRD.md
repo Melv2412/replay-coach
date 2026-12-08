@@ -5,8 +5,8 @@
 | **Cours** | Projet Java, Master 1 BIHAR, ESATIC |
 | **Binôme** | M'BO Melvin et Déric |
 | **Sujet d'origine** | « Projets Java, Intitulés » (H. Mounier, Université Paris Sud), projet n°2 |
-| **Version** | 0.2 (architecture modulaire, IoT en microservice) |
-| **Date** | 07/12/2026 |
+| **Version** | 0.3 (tests de panne, version prête à lancer, kit de démo) |
+| **Date** | 08/12/2026 |
 | **Nom du produit** | À définir (nom provisoire : « Projet 2 ») |
 
 ---
@@ -78,9 +78,9 @@ Priorités : **M** = obligatoire (Must), **S** = important (Should), **C** = bon
 ### Étape intermédiaire (réalisation satisfaisante)
 | ID | Fonctionnalité | Priorité |
 |---|---|---|
-| F5 | Dessiner des **points** et des **courbes** (splines qui passent par des points de contrôle) sur une image fixe | M |
+| F5 | Dessiner des **points** et des **courbes** (splines qui passent par des points de contrôle) sur une image fixe. *Réalisé : écran d'annotation d'image, le même que pour les vidéos.* | M |
 | F6 | Annoter une vidéo : on place la courbe sur quelques **images clés**, le logiciel **interpole** entre elles | M |
-| F7 | **Zoom** sur une zone choisie à la souris, avec une deuxième fenêtre **synchronisée** | M |
+| F7 | **Zoom** sur une zone choisie à la souris, avec une deuxième fenêtre **synchronisée**. La fenêtre de zoom affiche aussi les **annotations**, à la même échelle. | M |
 | F8 | Choisir la couleur et l'épaisseur de chaque annotation | S |
 
 ### Étape avancée (excellente réalisation)
@@ -102,6 +102,12 @@ Ces fonctionnalités ne sont disponibles que si le service IoT est lancé. Sans 
 | F16 | **Recaler** le capteur et la vidéo grâce au flash de la LED, visible à l'image | S |
 | F17 | **Bouton physique** sans fil qui pose un marqueur (relié à F12) | C |
 | F18 | Afficher la donnée du capteur **en surimpression** sur la vidéo (jauge ou couleur) | C |
+
+### Livraison et démo (ajout du 08/12/2026)
+| ID | Fonctionnalité | Priorité |
+|---|---|---|
+| F19 | **Version prête à lancer** : deux jars exécutables (application, service IoT) et des fichiers `.bat` pour Windows, dans `dist/` | S |
+| F20 | **Kit de démo** : 2 vidéos (tir en suspension, dribble), 4 images du tir, 2 sessions capteur et un simulateur qui remplace l'ESP32, dans `demo/` | S |
 
 ---
 
@@ -127,8 +133,9 @@ Ces fonctionnalités ne sont disponibles que si le service IoT est lancé. Sans 
 | NF1 | **Ergonomie** : le sujet la décrit comme « un point crucial ». Toutes les actions principales doivent être faisables à la souris, en 3 clics au maximum. |
 | NF2 | **Extensibilité** : on doit pouvoir ajouter un nouveau type d'annotation (flèche, angle…) sans modifier le reste du code, grâce à une interface `Annotation`. |
 | NF3 | **Fluidité** : 30 images par seconde au minimum avec les annotations affichées. |
-| NF4 | **Indépendance du service IoT** : l'application démarre et fonctionne à 100 % sans le service IoT. Si le service ou le capteur tombe en cours d'utilisation, l'application continue sans erreur bloquante. La démo peut aussi se faire avec des mesures enregistrées à l'avance. |
+| NF4 | **Indépendance du service IoT** : l'application démarre et fonctionne à 100 % sans le service IoT. Si le service ou le capteur tombe en cours d'utilisation, l'application continue sans erreur bloquante, et retrouve le service s'il est relancé. La démo peut aussi se faire avec des mesures enregistrées à l'avance. |
 | NF7 | **Modularité** : le projet est découpé en modules indépendants (`core`, `persistence`, `app`, `iot-service`, `iot-client`). La logique métier (`core`) ne dépend ni de l'interface ni de la base de données. |
+| NF8 | **Robustesse** : un paquet abîmé envoyé par le capteur est ignoré ; une session interrompue par un arrêt brutal du service est clôturée au redémarrage ; une base de l'application illisible est mise de côté (renommée, jamais supprimée) au lieu d'empêcher le démarrage. Vérifié par les tests de panne (`CAHIER_DES_CHARGES.md` §15.1). |
 | NF5 | **Portabilité** : l'application fonctionne sous Windows, avec en cible secondaire macOS et Linux. |
 | NF6 | **Interface** : un design propre et animé (transitions entre écrans), sans effets décoratifs inutiles. |
 
