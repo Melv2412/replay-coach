@@ -30,3 +30,7 @@ RemoteSystemsTempFiles/
 
 # Identifiants Wi-Fi du firmware
 firmware/**/secrets.h
+
+# Jars générés (60 Mo) : reconstruits par mvn package
+dist/*.jar
+dist/_to_delete/
