@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,8 @@ public final class ClientIot {
     /** Adresse par défaut, modifiable au lancement : -Dprojet2.iot.url=http://192.168.1.20:7070 */
     public static final String URL_PAR_DEFAUT = "http://localhost:7070";
     private static final Duration DELAI_SANTE = Duration.ofMillis(700);
+    /** 2 tentatives de 700 ms : reste sous les 2,5 s exigés (CAHIER_DES_CHARGES.md, BNF-11). */
+    private static final int TENTATIVES_SANTE = 2;
     private static final Duration DELAI_REQUETE = Duration.ofSeconds(10);
 
     private final String base;
@@ -60,16 +63,27 @@ public final class ClientIot {
 
     // ================================================================ API REST
 
-    /** État du service et du capteur, ou vide si le service n'est pas lancé. Ne lève jamais d'exception. */
+    /**
+     * État du service et du capteur, ou vide si le service n'est pas lancé. Ne lève jamais d'exception.
+     *
+     * <p>La toute première requête d'une JVM (chargement des classes HTTP et JSON, côté client comme côté
+     * service) peut dépasser {@link #DELAI_SANTE}. On refait donc une seule tentative, uniquement si la
+     * première a expiré : un service absent reste détecté tout de suite, un service muet en ~1,4 s.
+     */
     public Optional<EtatService> sante() {
-        try {
-            JsonNode r = envoyer("GET", "/health", DELAI_SANTE);
-            JsonNode c = r.path("capteur");
-            return Optional.of(new EtatService(c.path("connecte").asBoolean(), c.path("frequenceHz").asDouble(),
-                    entierOuNull(c.get("rssiDbm")), entierOuNull(c.get("batteriePourcent")),
-                    longOuNull(r.get("sessionEnCours")), r.path("rejeuEnCours").asBoolean()));
-        } catch (IotIndisponibleException e) {
-            return Optional.empty();
+        for (int tentative = 1; ; tentative++) {
+            try {
+                JsonNode r = envoyer("GET", "/health", DELAI_SANTE);
+                JsonNode c = r.path("capteur");
+                return Optional.of(new EtatService(c.path("connecte").asBoolean(), c.path("frequenceHz").asDouble(),
+                        entierOuNull(c.get("rssiDbm")), entierOuNull(c.get("batteriePourcent")),
+                        longOuNull(r.get("sessionEnCours")), r.path("rejeuEnCours").asBoolean()));
+            } catch (IotIndisponibleException e) {
+                boolean delaiDepasse = e.getCause() instanceof HttpTimeoutException;
+                if (!delaiDepasse || tentative >= TENTATIVES_SANTE) {
+                    return Optional.empty();
+                }
+            }
         }
     }
 
