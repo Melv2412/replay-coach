@@ -5,8 +5,8 @@
 | **Cours** | Projet Java, Master 1 BIHAR, ESATIC |
 | **Binôme** | M'BO Melvin et Déric |
 | **Sujet d'origine** | « Projets Java, Intitulés » (H. Mounier, Université Paris Sud), projet n°2 |
-| **Version** | 0.3 (tests de panne, version prête à lancer, kit de démo) |
-| **Date** | 08/12/2026 |
+| **Version** | 0.4 (correspondance avec le sujet, tests de panne, version prête à lancer, kit de démo) |
+| **Date** | 13/12/2026 |
 | **Nom du produit** | À définir (nom provisoire : « Projet 2 ») |
 
 ---
@@ -143,7 +143,7 @@ Ces fonctionnalités ne sont disponibles que si le service IoT est lancé. Sans 
 
 ## 9. Stack technique (résumé)
 
-Entre parenthèses : ce que demande le sujet d'origine. Nous respectons chaque exigence, mais avec une technologie actuelle.
+Entre parenthèses : ce que demande le sujet d'origine. Le sujet date d'environ 2000 : quand une technologie demandée n'existe plus ou ne convient plus, nous la remplaçons par un équivalent actuel. Chaque remplacement est signalé ici et justifié (§9.1 et §9.2).
 
 | Couche | Choix |
 |---|---|
@@ -174,6 +174,28 @@ Le sujet cite **JMF** (Java Media Framework). Nous respectons le besoin (lire et
 - **JMF ne s'intègre qu'à AWT/Swing**, des bibliothèques plus anciennes.
 
 > ⚠️ Les informations sur l'historique de JMF viennent de nos connaissances générales : nous n'avons pas de source officielle sous la main.
+
+### 9.2 Correspondance avec le sujet
+| Exigence du sujet | Réalisation | Écart et justification |
+|---|---|---|
+| Générateur d'applications, boîte à outils, quelle que soit l'activité | Éditeur de modules, champ « sport » par projet | Aucun. Le basket est seulement l'exemple de démo. |
+| Texte HTML | `WebView` JavaFX | Aucun |
+| Images GIF, JPEG | `Image` JavaFX (GIF, JPEG, PNG) | Aucun |
+| Vidéos MPEG2, MPEG4 | MP4 (H.264 + AAC) | MPEG-4 oui (conteneur MP4). **MPEG-2 non supporté** : conversion en MP4 prévue. |
+| Sons (format non précisé dans le sujet) | MP3, WAV | Aucun |
+| Génération à la souris, insertion de texte, d'images animées et de son | Glisser-déposer et sélecteur de fichiers | Aucun |
+| Surimpression de points et courbes sur image fixe (splines interpolantes) | `AnnotateurImageVue`, `SplineCatmullRom` | Aucun |
+| Surimpression sur vidéo, interpolation entre images fixes | Images clés et `Interpolateur` | Aucun |
+| Zoom avec séquence initiale et zoomée défilant ensemble | `MediaView.setViewport` sur un seul `MediaPlayer` | Aucun |
+| Plusieurs zooms simultanés | Une fenêtre de zoom par rectangle | Aucun |
+| Anti-aliasing | Case à cocher, rendu lissé du calque | Aucun |
+| Plusieurs vitesses de défilement | ×0,25, ×0,5, ×1, ×2 | Aucun |
+| Marqueurs : création, suppression, suivant/précédent, écriture et lecture disque | `Marqueur`, base SQLite et export JSON | Aucun |
+| Surimpressions faciles à modifier et à ajouter | Interface `Annotation` et registre de rendus (`Rendus`) | Démontré par deux types (courbe, points). Un troisième type reste à ajouter pour le prouver. |
+| Ergonomie « point crucial » | Actions à la souris, retours visuels | Partiel : la recette à l'écran reste à faire |
+| **JMF** (vidéo et son) | **JavaFX Media** | **Écart assumé** : voir §9.1 |
+| **JDBC** (ou dbSwing) | JDBC avec SQLite | Aucun |
+| Classe `Bidi` (bibliographie) | Non utilisée | Simple référence, pas une exigence |
 
 ---
 
@@ -210,6 +232,6 @@ Le détail étape par étape est dans `PLAN_IMPLEMENTATION.md`.
 | J5 | Présentation | à compléter |
 
 ## 13. Questions ouvertes
-- [ ] Le prof accepte-t-il JavaFX à la place de JMF ?
+- [x] JavaFX à la place de JMF : décision prise, le remplacement est présenté et justifié dans le rapport (§9.1 et §9.2). Pas de validation écrite demandée au prof.
 - [ ] Quelle est la date de rendu, et quelle est la forme de la présentation (durée, slides, démo en direct) ?
 - [ ] Faut-il rendre un rapport écrit en plus du code ?

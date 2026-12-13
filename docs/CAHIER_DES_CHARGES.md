@@ -5,8 +5,8 @@
 | **Établissement** | ESATIC, Master 1 BIHAR |
 | **Matière** | Projet Java |
 | **Binôme** | M'BO Melvin et Déric |
-| **Version** | 0.3 (tests de panne, version prête à lancer, kit de démo) |
-| **Date** | 08/12/2026 |
+| **Version** | 0.4 (correspondance avec le sujet, tests de panne, version prête à lancer, kit de démo) |
+| **Date** | 13/12/2026 |
 | **Documents associés** | `PRD.md` (vision produit et priorités), `PLAN_IMPLEMENTATION.md` (étapes) |
 
 ---
@@ -17,10 +17,11 @@
 Le sujet vient d'un recueil de 20 projets Java de l'Université Paris Sud (H. Mounier). Le recueil date d'environ 2000 : il cite Java 1.2, JMF et des sites de Sun Microsystems. Le projet n°2 demande un **générateur d'applications d'entraînement sportif** multimédia, avec des annotations dessinées sur la vidéo et un zoom synchronisé.
 
 ### 1.2 Énoncé d'origine (résumé)
-- Une boîte à outils qui génère des applications d'auto-entraînement, **quel que soit le sport** (danse, athlétisme, sports nautiques, sports de combat, etc.).
+- Une boîte à outils qui génère des applications d'auto-entraînement, **quel que soit le sport** (danse, athlétisme, sports nautiques, sports d'hiver, sports de balles et de ballons, sports de combat, arts martiaux, etc.).
 - Des contenus multimédia : texte explicatif, images, vidéos et sons.
-- Des **courbes et des points colorés en mouvement** dessinés sur les vidéos.
-- Un **zoom** sur une partie de la vidéo, qui continue de défiler en même temps dans la fenêtre d'origine et dans la nouvelle fenêtre.
+- Des **courbes et des points colorés en mouvement** dessinés sur les vidéos. Exemples du sujet : pour un skieur, des courbes montrent sur quelles parties du corps pousser pour un virage ; pour un nageur, des courbes ou points indiquent le mouvement des mains, des pieds et de l'eau évacuée.
+- Un **zoom** sur n'importe quelle partie de la vidéo, qui continue de défiler en même temps dans la fenêtre d'origine et dans la nouvelle fenêtre.
+- L'application doit être **très flexible** vis-à-vis des techniques de surimpression (faciles à modifier et à ajouter), et l'**ergonomie** est « un point crucial ».
 - Les technologies citées sont **JMF** et **JDBC** (ou dbSwing).
 
 ### 1.3 Ce que nous ajoutons
@@ -116,7 +117,7 @@ Ces besoins sont assurés par le microservice `iot-service`. Ils ne sont disponi
 ## 6. Contraintes et stack technique
 
 ### 6.1 Logiciel
-Entre parenthèses : ce que demande le sujet d'origine. Nous respectons chaque exigence, mais avec une technologie actuelle.
+Entre parenthèses : ce que demande le sujet d'origine. Le sujet date d'environ 2000 : quand une technologie demandée n'existe plus ou ne convient plus, nous la remplaçons par un équivalent actuel. Chaque remplacement est signalé ici et justifié (§6.3 et §6.4).
 
 | Élément | Choix | Pourquoi |
 |---|---|---|
@@ -167,6 +168,29 @@ Le sujet impose **JMF** (Java Media Framework). Le besoin derrière cette exigen
 **Conséquence :** les exigences du sujet sur la vidéo (lecture, surimpression, zoom synchronisé, vitesses, marqueurs) restent inchangées. Seule la technologie change.
 
 > ⚠️ Les informations sur l'historique de JMF viennent de nos connaissances générales : nous n'avons pas de source officielle sous la main.
+
+### 6.4 Correspondance avec le sujet
+
+| Exigence du sujet | Réalisation | Écart et justification |
+|---|---|---|
+| Générateur d'applications, boîte à outils, quelle que soit l'activité | Éditeur de modules, champ « sport » par projet | Aucun. Le basket est seulement l'exemple de démo. |
+| Texte HTML | `WebView` JavaFX | Aucun |
+| Images GIF, JPEG | `Image` JavaFX (GIF, JPEG, PNG) | Aucun |
+| Vidéos MPEG2, MPEG4 | MP4 (H.264 + AAC) | MPEG-4 oui (conteneur MP4). **MPEG-2 non supporté** : conversion en MP4 (FFmpeg) prévue. |
+| Sons (format non précisé dans le sujet) | MP3, WAV | Aucun |
+| Génération à la souris : texte, images fixes ou animées, son | Glisser-déposer et sélecteur de fichiers (`EcranEditeur`) | Aucun |
+| Surimpression de points et courbes sur image fixe, splines interpolantes passant par des points de contrôle | `AnnotateurImageVue`, `SplineCatmullRom` | Aucun |
+| Surimpression sur vidéo, interpolation à partir d'images fixes | Images clés et `Interpolateur` | Aucun |
+| Zoom : séquence initiale et séquence zoomée défilant en parallèle | `MediaView.setViewport` sur un seul `MediaPlayer` (vérifié le 07/12/2026) | Aucun |
+| Plusieurs zooms simultanés | Une fenêtre de zoom par rectangle | Aucun |
+| Anti-aliasing | Case à cocher, rendu lissé du calque | Aucun |
+| Plusieurs vitesses de défilement | ×0,25, ×0,5, ×1, ×2 | Aucun |
+| Marquage d'une image, saut à la marque, création, suppression, suivant/précédent, écriture et lecture disque | `Marqueur`, base SQLite, export JSON | Aucun |
+| Surimpressions faciles à modifier et à ajouter | Interface `Annotation` et registre de rendus (`Rendus`) | Démontré par deux types (courbe, points). Un troisième type reste à ajouter pour le prouver. |
+| Ergonomie « point crucial » | Actions à la souris, retours visuels | Partiel : la recette à l'écran reste à faire (§15) |
+| **JMF** (vidéo et son) | **JavaFX Media** | **Écart assumé** : justifié au §6.3 |
+| **JDBC** (ou dbSwing) | JDBC avec SQLite | Aucun |
+| Classe `Bidi` (bibliographie) | Non utilisée | Simple référence, pas une exigence |
 
 ---
 
