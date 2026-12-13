@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.LongConsumer;
 
 import ci.esatic.projet2.app.annotation.CalqueAnnotations;
@@ -16,7 +19,12 @@ import ci.esatic.projet2.core.modele.Marqueur;
 import ci.esatic.projet2.core.modele.Point;
 import ci.esatic.projet2.core.modele.SourceMarqueur;
 import ci.esatic.projet2.core.modele.TypeAnnotation;
+import ci.esatic.projet2.ia.Chaine;
+import ci.esatic.projet2.ia.DetecteurMoveNet;
+import ci.esatic.projet2.ia.DetecteurPosture;
+import ci.esatic.projet2.ia.Posture;
 import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
@@ -40,6 +48,9 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -64,6 +75,10 @@ import javafx.util.Duration;
  *  - entre deux images clés, la position est interpolée (linéaire ou lissée).
  *
  * Les poignées pleines indiquent qu'on est exactement sur une image clé.
+ *
+ * Assistance IA : « Détecter (IA) » analyse l'image affichée (modèle de posture MoveNet, exécuté en local)
+ * et propose les points d'une chaîne du corps (bras, jambe). L'entraîneur les ajuste puis les valide
+ * avec « Image clé ici » : l'IA propose, l'humain décide.
  */
 public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotations {
 
@@ -116,6 +131,17 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
     private final List<FenetreZoom> zooms = new ArrayList<>();
     private double[] rectangleZoom; // x0, y0, x1, y1 en pixels du calque, pendant la sélection
     private javafx.scene.Node panneauEdition;
+
+    // assistance IA (détection de posture)
+    private final ComboBox<Chaine> choixChaine = new ComboBox<>();
+    private final Button boutonPosture = new Button("Détecter (IA)");
+    /** Un seul thread pour le modèle : chargé une fois, utilisé et fermé toujours depuis ce thread. */
+    private final ExecutorService executeurIa = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "ia-posture");
+        t.setDaemon(true);
+        return t;
+    });
+    private DetecteurPosture detecteur; // accédé uniquement depuis executeurIa
 
     public LecteurAnnoteVue() {
         construireZoneVideo();
@@ -270,6 +296,12 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         if (lecteur != null) {
             lecteur.dispose();
         }
+        executeurIa.execute(() -> {
+            if (detecteur != null) {
+                detecteur.close();
+                detecteur = null;
+            }
+        });
     }
 
     // ================================================================ construction
@@ -377,6 +409,13 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
                 changement();
             }
         });
+        choixChaine.getItems().addAll(Chaine.values());
+        choixChaine.setValue(Chaine.BRAS_DROIT);
+        choixChaine.setPrefWidth(140);
+        boutonPosture.setOnAction(e -> detecterPosture());
+        boutonPosture.setTooltip(new Tooltip("Place automatiquement les points de la partie du corps choisie "
+                + "sur l'image affichée. Ajuste-les si besoin, puis « Image clé ici »."));
+
         choixMode.getItems().addAll(ModeInterpolation.values());
         choixMode.setValue(calque.getMode());
         choixMode.setOnAction(e -> {
@@ -429,7 +468,9 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
                 new HBox(6, clePrec, cleSuiv),
                 supprimerAnnotation,
                 new Separator(),
-                titre("Interpolation"), choixMode);
+                titre("Interpolation"), choixMode,
+                new Separator(),
+                titre("Assistance IA (posture)"), new HBox(6, choixChaine, boutonPosture));
         panneau.setPadding(new Insets(0, 0, 0, 12));
         panneau.setPrefWidth(250);
         panneauEdition = panneau;
@@ -676,6 +717,69 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         liste.refresh();
     }
 
+    // ================================================================ assistance IA
+
+    /** Capture l'image affichée et la confie au modèle, sans bloquer l'interface. */
+    private void detecterPosture() {
+        if (lecteur == null) {
+            return;
+        }
+        if (enLecture()) {
+            basculerLecture();
+        }
+        // Un zoom ouvert cadre l'athlète : l'IA n'analyse que cette zone, à la résolution du zoom.
+        // Sinon, avec plusieurs joueurs dans le champ, le modèle (une seule personne) peut choisir le mauvais.
+        FenetreZoom cadre = zooms.isEmpty() ? null : zooms.get(zooms.size() - 1);
+        double[] zoneRel = cadre == null ? new double[] {0, 0, 1, 1} : cadre.zoneRelative();
+        WritableImage image = (cadre == null ? vue : cadre.vueZoom).snapshot(null, null);
+        int w = (int) image.getWidth();
+        int h = (int) image.getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        int[] argb = new int[w * h];
+        image.getPixelReader().getPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), argb, 0, w);
+        Chaine chaine = choixChaine.getValue();
+        boutonPosture.setDisable(true);
+        afficherEtat("IA : analyse " + (cadre == null ? "de l'image" : "de la zone du zoom")
+                + "… (la première fois, chargement du modèle)");
+        CompletableFuture.supplyAsync(() -> {
+            if (detecteur == null) {
+                detecteur = DetecteurMoveNet.charger();
+            }
+            return detecteur.detecter(argb, w, h).dansZone(zoneRel[0], zoneRel[1], zoneRel[2], zoneRel[3]);
+        }, executeurIa).whenComplete((posture, erreur) -> Platform.runLater(() -> {
+            boutonPosture.setDisable(false);
+            if (erreur != null) {
+                Throwable cause = erreur.getCause() != null ? erreur.getCause() : erreur;
+                if (cause instanceof LinkageError) {
+                    boutonPosture.setDisable(true); // bibliothèque native absente : inutile de réessayer
+                }
+                afficherEtat("IA indisponible sur ce poste (" + cause.getMessage() + "). Place les points à la main.");
+            } else {
+                appliquerPosture(posture, chaine);
+            }
+        }));
+    }
+
+    private void appliquerPosture(Posture posture, Chaine chaine) {
+        double confiance = posture.confiance(chaine);
+        Optional<List<Point>> points = posture.points(chaine, Posture.SEUIL_PAR_DEFAUT);
+        if (points.isEmpty()) {
+            afficherEtat(String.format(Locale.FRANCE, "IA : pas de %s reconnu avec assez de confiance (%.2f). "
+                    + "Place les points à la main.", chaine.toString().toLowerCase(Locale.FRANCE), confiance));
+            return;
+        }
+        if (selection == null) {
+            creer(TypeAnnotation.COURBE);
+        }
+        edition.clear();
+        edition.addAll(points.get());
+        modificationEnCours();
+        afficherEtat(String.format(Locale.FRANCE, "IA : %s détecté (confiance %.2f). Ajuste les points si besoin, "
+                + "puis « Image clé ici ».", chaine.toString().toLowerCase(Locale.FRANCE), confiance));
+    }
+
     // ================================================================ marqueurs
 
     private void ajouterMarqueur() {
@@ -803,10 +907,11 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
         private final Stage fenetre = new Stage();
         private final Canvas dessin;
         private final Rectangle2D zone;
+        private final MediaView vueZoom;
 
         FenetreZoom(Rectangle2D zone, int numero) {
             this.zone = zone;
-            MediaView vueZoom = new MediaView(lecteur);
+            vueZoom = new MediaView(lecteur);
             vueZoom.setViewport(zone);
             vueZoom.setPreserveRatio(true);
             vueZoom.setFitWidth(LARGEUR_ZOOM);
@@ -821,6 +926,15 @@ public final class LecteurAnnoteVue extends BorderPane implements EditeurAnnotat
             }
             fenetre.setOnHidden(e -> zooms.remove(this));
             fenetre.show();
+        }
+
+        /** Zone (x, y, largeur, hauteur) relative à l'image entière, bornée à [0, 1]. */
+        double[] zoneRelative() {
+            javafx.scene.media.Media media = lecteur.getMedia();
+            double x = Math.max(0, zone.getMinX() / media.getWidth());
+            double y = Math.max(0, zone.getMinY() / media.getHeight());
+            return new double[] {x, y, Math.min(1 - x, zone.getWidth() / media.getWidth()),
+                    Math.min(1 - y, zone.getHeight() / media.getHeight())};
         }
 
         /** Les annotations sont dessinées en pixels vidéo, puis recadrées comme l'image. */

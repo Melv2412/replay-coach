@@ -1,7 +1,29 @@
 # Contenu de démonstration
 
+## Vidéos réelles (annotation, zoom, IA)
+Deux tirs en suspension filmés au téléphone sur un vrai terrain, convertis en MP4 H.264 1280×720 à 30 i/s
+(métadonnées, dont la localisation GPS, retirées).
+
+| Fichier | Contenu |
+|---|---|
+| `videos/reel-tir-suspension.mp4` | Tir en suspension, 6,6 s, joueur de face (maillot noir, à droite) |
+| `videos/reel-tir-2.mp4` | Deuxième tir, même joueur |
+| `images/reel-1-preparation.jpg` … `reel-4-col-de-cygne.jpg` | Les quatre phases, extraites de la vidéo (2,6 / 3,4 / 3,7 / 4,0 s) |
+| `module-tir-reel.json` | Module complet prêt à importer |
+
+**Importer le module** : écran d'accueil → **Importer** → `demo/module-tir-reel.json`. On obtient trois sections :
+les phases du tir (texte + 4 images), la vidéo annotée (courbe rouge de la **jambe gauche** sur 6 images clés
+placées avec l'IA puis vérifiées, marqueurs Préparation 2,6 s, Armé 3,4 s, Lâcher 3,7 s, Col de cygne 4,0 s),
+et le deuxième tir.
+⚠️ Les chemins des médias dans le JSON sont **absolus** (ce PC) et les `.mp4` ne sont pas versionnés :
+sur un autre poste, les cartes afficheront « Fichier introuvable » tant que les vidéos ne sont pas copiées au même endroit.
+
+**Démo IA** : ouvrir la vidéo, se placer vers 3,4 s, cliquer **Zoom** et encadrer le tireur, choisir « Jambe gauche »,
+**Détecter (IA)** (confiance ≈ 0,64). Sans zoom, l'IA peut choisir un autre joueur : le modèle ne suit qu'une personne.
+
+## Animations (démo IoT)
 Animations en motion design (générées par code) et sessions capteur **synchronisées** avec elles.
-À utiliser si l'on n'a pas de bonne vidéo réelle, ou pour expliquer le principe.
+Les sessions capteur simulées sont calées sur ces animations, pas sur les vidéos réelles.
 ⚠️ Ce sont des animations : le dire clairement au jury.
 
 | Fichier | Contenu |

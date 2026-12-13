@@ -1,0 +1,205 @@
+{
+  "version" : 1,
+  "application" : "Projet 2 - Entraînement sportif",
+  "projet" : {
+    "id" : 1,
+    "nom" : "Tir en suspension — vidéo réelle",
+    "sport" : "Basket",
+    "description" : "Module de démonstration tourné sur un vrai terrain : phases du tir, vidéo annotée, repères.",
+    "creeLe" : "2026-12-13T19:02:12.623909200Z",
+    "modifieLe" : "2026-12-13T19:02:12.623909200Z",
+    "sections" : [ {
+      "id" : 1,
+      "projetId" : 1,
+      "ordre" : 0,
+      "titre" : "Le geste, phase par phase",
+      "contenuHtml" : "<h2>Les quatre phases du tir</h2><p><b>Préparation</b> : appuis écartés largeur d'épaules, genoux fléchis, ballon à hauteur de poitrine.</p><p><b>Armé</b> : le ballon monte au-dessus du front, le coude reste sous le ballon.</p><p><b>Lâcher</b> : extension complète des jambes puis du bras, au sommet du saut.</p><p><b>Col de cygne</b> : le poignet casse vers le bas et reste figé jusqu'à l'arrivée au panier.</p>",
+      "medias" : [ {
+        "id" : 1,
+        "sectionId" : 1,
+        "ordre" : 0,
+        "type" : "IMAGE",
+        "chemin" : "c:\\Users\\emman\\Desktop\\MDA\\TP_JAVA\\demo\\images\\reel-1-preparation.jpg",
+        "dureeMs" : null,
+        "annotations" : [ ],
+        "marqueurs" : [ ]
+      }, {
+        "id" : 2,
+        "sectionId" : 1,
+        "ordre" : 1,
+        "type" : "IMAGE",
+        "chemin" : "c:\\Users\\emman\\Desktop\\MDA\\TP_JAVA\\demo\\images\\reel-2-arme.jpg",
+        "dureeMs" : null,
+        "annotations" : [ ],
+        "marqueurs" : [ ]
+      }, {
+        "id" : 3,
+        "sectionId" : 1,
+        "ordre" : 2,
+        "type" : "IMAGE",
+        "chemin" : "c:\\Users\\emman\\Desktop\\MDA\\TP_JAVA\\demo\\images\\reel-3-lacher.jpg",
+        "dureeMs" : null,
+        "annotations" : [ ],
+        "marqueurs" : [ ]
+      }, {
+        "id" : 4,
+        "sectionId" : 1,
+        "ordre" : 3,
+        "type" : "IMAGE",
+        "chemin" : "c:\\Users\\emman\\Desktop\\MDA\\TP_JAVA\\demo\\images\\reel-4-col-de-cygne.jpg",
+        "dureeMs" : null,
+        "annotations" : [ ],
+        "marqueurs" : [ ]
+      } ]
+    }, {
+      "id" : 2,
+      "projetId" : 1,
+      "ordre" : 1,
+      "titre" : "Analyse vidéo",
+      "contenuHtml" : "<h2>Le tir au ralenti</h2><p>Ouvrez la vidéo avec <b>Annoter</b>. La courbe rouge suit la <b>jambe gauche</b> (hanche, genou, cheville) : elle a été placée avec l'assistance IA puis vérifiée. Les repères donnent les quatre phases.</p><p>Observez la flexion du genou à l'armé, puis l'extension complète au lâcher.</p>",
+      "medias" : [ {
+        "id" : 5,
+        "sectionId" : 2,
+        "ordre" : 0,
+        "type" : "VIDEO",
+        "chemin" : "c:\\Users\\emman\\Desktop\\MDA\\TP_JAVA\\demo\\videos\\reel-tir-suspension.mp4",
+        "dureeMs" : null,
+        "annotations" : [ {
+          "id" : 1,
+          "mediaId" : 5,
+          "type" : "COURBE",
+          "couleur" : "#FF3B30",
+          "epaisseur" : 3.0,
+          "debutMs" : 2400,
+          "finMs" : 4500,
+          "imagesCles" : [ {
+            "id" : 1,
+            "annotationId" : 1,
+            "tempsMs" : 2600,
+            "points" : [ {
+              "x" : 0.7363,
+              "y" : 0.6752
+            }, {
+              "x" : 0.6879,
+              "y" : 0.7488
+            }, {
+              "x" : 0.7239,
+              "y" : 0.8399
+            } ]
+          }, {
+            "id" : 2,
+            "annotationId" : 1,
+            "tempsMs" : 3000,
+            "points" : [ {
+              "x" : 0.737,
+              "y" : 0.7097
+            }, {
+              "x" : 0.6939,
+              "y" : 0.7713
+            }, {
+              "x" : 0.7306,
+              "y" : 0.8581
+            } ]
+          }, {
+            "id" : 3,
+            "annotationId" : 1,
+            "tempsMs" : 3400,
+            "points" : [ {
+              "x" : 0.7211,
+              "y" : 0.7025
+            }, {
+              "x" : 0.6798,
+              "y" : 0.7999
+            }, {
+              "x" : 0.7276,
+              "y" : 0.8674
+            } ]
+          }, {
+            "id" : 4,
+            "annotationId" : 1,
+            "tempsMs" : 3700,
+            "points" : [ {
+              "x" : 0.7002,
+              "y" : 0.6139
+            }, {
+              "x" : 0.7039,
+              "y" : 0.7372
+            }, {
+              "x" : 0.7268,
+              "y" : 0.8529
+            } ]
+          }, {
+            "id" : 5,
+            "annotationId" : 1,
+            "tempsMs" : 4000,
+            "points" : [ {
+              "x" : 0.6958,
+              "y" : 0.6678
+            }, {
+              "x" : 0.6966,
+              "y" : 0.7767
+            }, {
+              "x" : 0.7258,
+              "y" : 0.8628
+            } ]
+          }, {
+            "id" : 6,
+            "annotationId" : 1,
+            "tempsMs" : 4300,
+            "points" : [ {
+              "x" : 0.6787,
+              "y" : 0.6635
+            }, {
+              "x" : 0.6734,
+              "y" : 0.7833
+            }, {
+              "x" : 0.6846,
+              "y" : 0.8887
+            } ]
+          } ]
+        } ],
+        "marqueurs" : [ {
+          "id" : 1,
+          "mediaId" : 5,
+          "tempsMs" : 2600,
+          "libelle" : "Préparation",
+          "source" : "MANUEL"
+        }, {
+          "id" : 2,
+          "mediaId" : 5,
+          "tempsMs" : 3400,
+          "libelle" : "Armé",
+          "source" : "MANUEL"
+        }, {
+          "id" : 3,
+          "mediaId" : 5,
+          "tempsMs" : 3700,
+          "libelle" : "Lâcher",
+          "source" : "MANUEL"
+        }, {
+          "id" : 4,
+          "mediaId" : 5,
+          "tempsMs" : 4000,
+          "libelle" : "Col de cygne",
+          "source" : "MANUEL"
+        } ]
+      } ]
+    }, {
+      "id" : 3,
+      "projetId" : 1,
+      "ordre" : 2,
+      "titre" : "Un deuxième tir",
+      "contenuHtml" : "<p>Même geste, autre essai : comparez la hauteur du lâcher et la tenue du col de cygne.</p>",
+      "medias" : [ {
+        "id" : 6,
+        "sectionId" : 3,
+        "ordre" : 0,
+        "type" : "VIDEO",
+        "chemin" : "c:\\Users\\emman\\Desktop\\MDA\\TP_JAVA\\demo\\videos\\reel-tir-2.mp4",
+        "dureeMs" : null,
+        "annotations" : [ ],
+        "marqueurs" : [ ]
+      } ]
+    } ]
+  }
+}

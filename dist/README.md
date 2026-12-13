@@ -13,7 +13,7 @@ s'arrêtent avec un message clair si aucun Java 21+ n'est trouvé (par exemple s
 | `1-lancer-service-iot.bat` | Lance le microservice IoT (port HTTP 7070, port UDP 4210). |
 | `2-simulateur-tir.bat` / `2-simulateur-dribble.bat` | Remplacent l'ESP32 : rejouent les sessions de `demo/capteur`. |
 | `trouver-java.bat` | Utilisé par les autres `.bat` : cherche un Java 21+. Ne pas le lancer seul. |
-| `projet2-app.jar` | Application JavaFX (core + persistence + iot-client + JavaFX Windows). |
+| `projet2-app.jar` | Application JavaFX (core + persistence + iot-client + ia-posture avec son modèle + JavaFX Windows), environ 98 Mo. |
 | `projet2-iot-service.jar` | Microservice IoT + simulateur. |
 
 ## Démo complète avec capteur simulé

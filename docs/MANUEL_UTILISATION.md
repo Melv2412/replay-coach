@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Binôme** | M'BO Melvin et Déric |
+| **Binôme** | M'BO Melvin Marc Emmanuel et EZIN Déric Stéphane |
 | **Version** | 1.0 |
 | **Date** | 08/12/2026 |
 | **Documents associés** | `PRD.md`, `CAHIER_DES_CHARGES.md`, `dist/README.md`, `firmware/README.md` |

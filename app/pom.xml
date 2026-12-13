@@ -26,6 +26,10 @@
             <artifactId>iot-client</artifactId>
         </dependency>
         <dependency>
+            <groupId>ci.esatic.projet2</groupId>
+            <artifactId>ia-posture</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
         </dependency>

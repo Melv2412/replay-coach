@@ -4,7 +4,7 @@
 |---|---|
 | **Établissement** | ESATIC, Master 1 BIHAR |
 | **Matière** | Projet Java |
-| **Binôme** | M'BO Melvin et Déric |
+| **Binôme** | M'BO Melvin Marc Emmanuel et EZIN Déric Stéphane |
 | **Version** | 0.4 (correspondance avec le sujet, tests de panne, version prête à lancer, kit de démo) |
 | **Date** | 13/12/2026 |
 | **Documents associés** | `PRD.md` (vision produit et priorités), `PLAN_IMPLEMENTATION.md` (étapes) |

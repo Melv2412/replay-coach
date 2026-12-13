@@ -15,6 +15,7 @@
         <module>core</module>
         <module>persistence</module>
         <module>iot-client</module>
+        <module>ia-posture</module>
         <module>app</module>
         <module>iot-service</module>
     </modules>
@@ -28,6 +29,10 @@
         <junit.version>5.11.4</junit.version>
         <sqlite.version>3.47.1.0</sqlite.version>
         <jackson.version>2.18.2</jackson.version>
+        <!-- ONNX Runtime : NE PAS monter sans tester. À partir de 1.19, la bibliothèque native exige
+             msvcp140.dll >= 14.40 ; or le JDK en livre souvent une plus ancienne (14.36 dans le JDK 23),
+             chargée en premier : la JVM plante au premier appel du modèle. -->
+        <onnxruntime.version>1.18.0</onnxruntime.version>
     </properties>
 
     <dependencyManagement>
@@ -47,6 +52,18 @@
                 <groupId>ci.esatic.projet2</groupId>
                 <artifactId>iot-client</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ci.esatic.projet2</groupId>
+                <artifactId>ia-posture</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <!-- IA : inférence du modèle de posture (module ia-posture) -->
+            <dependency>
+                <groupId>com.microsoft.onnxruntime</groupId>
+                <artifactId>onnxruntime</artifactId>
+                <version>${onnxruntime.version}</version>
             </dependency>
 
             <!-- JavaFX (remplace JMF : voir docs/CAHIER_DES_CHARGES.md §6.3) -->
@@ -143,6 +160,14 @@
                                             <exclude>META-INF/*.SF</exclude>
                                             <exclude>META-INF/*.DSA</exclude>
                                             <exclude>META-INF/*.RSA</exclude>
+                                        </excludes>
+                                    </filter>
+                                    <!-- ONNX Runtime : symboles de débogage inutiles à l'exécution (~ 60 Mo) -->
+                                    <filter>
+                                        <artifact>com.microsoft.onnxruntime:onnxruntime</artifact>
+                                        <excludes>
+                                            <exclude>**/*.pdb</exclude>
+                                            <exclude>**/*.dSYM/**</exclude>
                                         </excludes>
                                     </filter>
                                 </filters>
